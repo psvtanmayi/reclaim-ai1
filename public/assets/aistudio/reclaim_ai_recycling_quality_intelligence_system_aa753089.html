@@ -1,0 +1,2666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RECLAIM AI — Recycling Quality Intelligence System</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --primary-dark: #2D5A27;
+      --primary-deep: #1B3B18;
+      --primary-light: #4CAF50;
+      --primary-bg: #E8F5E9;
+      --accent-red: #E53935;
+      --accent-orange: #FF8F00;
+      --accent-amber: #FFB300;
+      --accent-green: #43A047;
+      --bg-neutral: #F5F7F5;
+      --surface: #FFFFFF;
+      --border-soft: #E5E7EB;
+      --text-primary: #1A221A;
+      --text-secondary: #647064;
+    }
+    html.dark {
+      --bg-neutral: #0F1510;
+      --surface: #182119;
+      --border-soft: #2A382C;
+      --text-primary: #F1F5F1;
+      --text-secondary: #9FB0A1;
+    }
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-neutral);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .surface-card {
+      background-color: var(--surface);
+      border-color: var(--border-soft);
+      transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    html.dark .bg-white { background-color: #182119 !important; }
+    html.dark .bg-gray-50 { background-color: #1F2B21 !important; }
+    html.dark .bg-gray-100 { background-color: #253327 !important; }
+    html.dark .border-gray-100, html.dark .border-gray-200, html.dark .border-gray-300 { border-color: #2A382C !important; }
+    html.dark .text-\[\#212121\] { color: #F1F5F1 !important; }
+    html.dark .text-\[\#757575\] { color: #9FB0A1 !important; }
+    html.dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]) { border-color: #2A382C !important; }
+    html.dark input, html.dark select { background-color: #1F2B21 !important; color: #F1F5F1 !important; border-color: #2A382C !important; }
+
+    .scan-line {
+      position: absolute;
+      left: 7%;
+      right: 7%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #4CAF50, #C8E6C9, #4CAF50, transparent);
+      box-shadow: 0 0 14px #4CAF50;
+      animation: scanMove 2s ease-in-out infinite;
+    }
+    @keyframes scanMove {
+      0%, 100% { top: 12%; opacity: 0.75; }
+      50% { top: 86%; opacity: 1; }
+    }
+    .clean-bar-stripe {
+      background-image: linear-gradient(
+        45deg,
+        rgba(255,255,255,0.2) 25%,
+        transparent 25%,
+        transparent 50%,
+        rgba(255,255,255,0.2) 50%,
+        rgba(255,255,255,0.2) 75%,
+        transparent 75%,
+        transparent
+      );
+      background-size: 16px 16px;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    mark.article-hit {
+      background-color: #FFB300;
+      color: #1A221A;
+      padding: 0 2px;
+      border-radius: 3px;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #FFFFFF !important; color: #000000 !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-gradient-to-r from-[#1B3B18] via-[#2D5A27] to-[#244B20] text-white shadow-lg no-print">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-white/15 backdrop-blur-sm flex items-center justify-center shrink-0 border border-white/25 shadow-inner">
+          <i data-lucide="recycle" class="w-5 h-5 text-[#A5D6A7]"></i>
+        </div>
+        <div class="leading-tight truncate">
+          <div class="font-extrabold tracking-tight text-base sm:text-lg flex items-center gap-2">
+            RECLAIM AI
+            <span class="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider bg-[#4CAF50]/30 border border-[#A5D6A7]/40 text-[#E8F5E9] px-2 py-0.5 rounded-full">v2.0</span>
+          </div>
+          <p class="text-[11px] text-[#C8E6C9] truncate hidden sm:block">Don't just identify waste. Improve what gets recycled.</p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation -->
+      <nav class="hidden md:flex items-center gap-1 bg-black/20 p-1 rounded-xl border border-white/10" aria-label="Main navigation">
+        <button data-nav="inspect" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+          <i data-lucide="scan-line" class="w-4 h-4"></i> Inspect
+        </button>
+        <button data-nav="batches" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+          <i data-lucide="layers" class="w-4 h-4"></i> Batches
+        </button>
+        <button data-nav="impact" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Impact
+        </button>
+        <button data-nav="resources" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+          <i data-lucide="map-pin" class="w-4 h-4"></i> Resources
+        </button>
+      </nav>
+
+      <!-- Header Utility Controls -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="open-city-btn" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 transition px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-white/20" title="Change municipal recycling rules">
+          <i data-lucide="map-pin" class="w-3.5 h-3.5 text-[#A5D6A7]"></i>
+          <span id="header-city-label">City A (Strict)</span>
+          <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-80"></i>
+        </button>
+        <button id="btn-toggle-theme" class="p-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 transition" title="Toggle Dark Mode" aria-label="Toggle dark mode">
+          <i data-lucide="moon" class="w-4 h-4 text-[#E8F5E9]"></i>
+        </button>
+        <button id="btn-open-tour" class="p-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 transition" title="Quick Tour & Onboarding" aria-label="Open onboarding tour">
+          <i data-lucide="help-circle" class="w-4 h-4 text-[#E8F5E9]"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Active Batch Banner -->
+  <div id="active-batch-banner" class="hidden bg-[#E8F5E9] border-b border-[#A5D6A7] px-4 py-2 no-print">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+      <div class="flex items-center gap-2 text-[#2D5A27] font-medium">
+        <span class="w-2.5 h-2.5 rounded-full bg-[#43A047] animate-pulse"></span>
+        <span>Active Batch: <strong id="banner-batch-name"></strong></span>
+        <span class="bg-white px-2 py-0.5 rounded-full border border-[#A5D6A7] text-xs font-bold text-[#2D5A27]" id="banner-batch-progress">0/50</span>
+        <span class="hidden sm:inline text-[#2D5A27]/85 font-medium" id="banner-batch-rate"></span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="banner-view-report-btn" class="px-2.5 py-1 rounded-md bg-[#2D5A27] text-white text-xs font-semibold hover:bg-[#1B3B18] transition">View Report</button>
+        <button id="banner-exit-batch-btn" class="px-2 py-1 rounded-md text-[#2D5A27] hover:bg-[#C8E6C9] text-xs font-semibold transition">Exit Batch</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 pt-5 pb-24 md:pb-10">
+
+    <!-- ==================== VIEW 1: AI INSPECT ==================== -->
+    <section id="view-inspect" class="view-section space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left Column: Camera HUD & Quick Test Samples -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#4CAF50]"></span>
+                <h1 class="font-bold text-sm sm:text-base text-[#212121]">AI Waste Inspection</h1>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span id="hud-lux-badge" class="text-[11px] font-semibold text-[#2D5A27] bg-[#E8F5E9] px-2 py-0.5 rounded-full">185 lux</span>
+                <span class="text-[11px] font-medium text-[#757575] bg-gray-100 px-2 py-0.5 rounded-full">3-Tier AI</span>
+              </div>
+            </div>
+
+            <!-- Viewfinder Area -->
+            <div id="viewfinder-wrapper" class="relative bg-[#101A11] aspect-[4/3] w-full flex items-center justify-center overflow-hidden">
+              <video id="camera-video" class="hidden w-full h-full object-cover" autoplay playsinline muted></video>
+              <canvas id="analysis-canvas" class="hidden"></canvas>
+              <img id="preview-image" class="hidden w-full h-full object-contain bg-[#101A11]" alt="Scanned waste item preview" />
+
+              <!-- Flash Fill Overlay (when torch is simulated) -->
+              <div id="flash-fill-overlay" class="hidden pointer-events-none absolute inset-0 bg-white/25 mix-blend-screen"></div>
+
+              <!-- Illustrated Sample / Placeholder Stage -->
+              <div id="viewfinder-stage" class="w-full h-full flex flex-col items-center justify-center p-6 text-center">
+                <div id="sample-svg-holder" class="w-28 h-28 flex items-center justify-center mb-3 drop-shadow-lg"></div>
+                <p id="viewfinder-caption" class="text-white/95 text-sm font-semibold">Frame a waste item or tap a sample below</p>
+                <p class="text-white/60 text-xs mt-1">MobileNetV2 • ≤500ms • Textile &amp; E-Waste ready</p>
+              </div>
+
+              <!-- Guidance Box Overlay -->
+              <div class="pointer-events-none absolute inset-5 border-2 border-dashed border-[#A5D6A7]/60 rounded-xl">
+                <div class="absolute -top-0.5 -left-0.5 w-6 h-6 border-t-4 border-l-4 border-[#4CAF50] rounded-tl-lg"></div>
+                <div class="absolute -top-0.5 -right-0.5 w-6 h-6 border-t-4 border-r-4 border-[#4CAF50] rounded-tr-lg"></div>
+                <div class="absolute -bottom-0.5 -left-0.5 w-6 h-6 border-b-4 border-l-4 border-[#4CAF50] rounded-bl-lg"></div>
+                <div class="absolute -bottom-0.5 -right-0.5 w-6 h-6 border-b-4 border-r-4 border-[#4CAF50] rounded-br-lg"></div>
+              </div>
+
+              <!-- HUD Overlay Buttons (Flash + Auto-Scan) -->
+              <div class="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2">
+                <button id="btn-toggle-flash" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-black/55 hover:bg-black/75 backdrop-blur-sm text-white text-[11px] font-semibold border border-white/15 transition">
+                  <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+                  <span id="flash-label">Flash: Off</span>
+                </button>
+                <button id="btn-toggle-autoscan" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-black/55 hover:bg-black/75 backdrop-blur-sm text-white text-[11px] font-semibold border border-white/15 transition">
+                  <i data-lucide="activity" class="w-3.5 h-3.5"></i>
+                  <span id="autoscan-label">Auto-Scan: Off</span>
+                </button>
+              </div>
+
+              <!-- Scanning Animation -->
+              <div id="scan-line-el" class="hidden scan-line"></div>
+
+              <!-- Lighting Warning Overlay -->
+              <div id="lighting-warning" class="hidden absolute top-3 left-3 right-3 bg-[#FFB300] text-[#212121] text-xs font-bold px-3 py-1.5 rounded-lg shadow flex items-center gap-1.5">
+                <i data-lucide="sun" class="w-4 h-4 shrink-0"></i>
+                <span>Dim lighting detected (&lt;100 lux) — toggle Flash or adjust angle.</span>
+              </div>
+            </div>
+
+            <!-- Camera Controls -->
+            <div class="p-4 space-y-2.5">
+              <div class="grid grid-cols-2 gap-2.5">
+                <button id="btn-start-camera" class="flex items-center justify-center gap-2 bg-[#2D5A27] hover:bg-[#1B3B18] text-white font-semibold text-sm py-2.5 px-3 rounded-xl transition min-h-[44px] shadow-sm">
+                  <i data-lucide="camera" class="w-4 h-4"></i>
+                  <span id="camera-btn-label">Live Camera</span>
+                </button>
+                <label class="flex items-center justify-center gap-2 bg-[#E8F5E9] hover:bg-[#C8E6C9] text-[#2D5A27] font-semibold text-sm py-2.5 px-3 rounded-xl transition cursor-pointer min-h-[44px]">
+                  <i data-lucide="upload" class="w-4 h-4"></i>
+                  <span>Upload Photo</span>
+                  <input id="photo-upload-input" type="file" accept="image/*" capture="environment" class="hidden" />
+                </label>
+              </div>
+              <button id="btn-capture-frame" class="hidden w-full flex items-center justify-center gap-2 bg-[#43A047] hover:bg-[#388E3C] text-white font-bold text-sm py-2.5 px-4 rounded-xl transition min-h-[44px] shadow-sm">
+                <i data-lucide="aperture" class="w-4 h-4"></i>
+                Capture &amp; Inspect Frame
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick Demo Samples (1-Tap Test Items) -->
+          <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-xs font-bold uppercase tracking-wider text-[#757575]">Quick Test Samples (1-Tap Demo)</h2>
+              <button id="btn-manual-override" class="text-xs font-bold text-[#2D5A27] hover:underline">Manual Select</button>
+            </div>
+            <div id="sample-items-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Right Column: Inspection Result, Readiness, What-If Prediction & Guidance -->
+        <div class="lg:col-span-7 space-y-4">
+
+          <!-- Result Header Card -->
+          <div id="result-card" class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+            <!-- E-Waste Hazard Banner -->
+            <div id="ewaste-hazard-banner" class="hidden bg-[#FF8F00] text-white px-4 py-2.5 text-xs sm:text-sm font-bold flex items-center gap-2">
+              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
+              <span>DO NOT RECYCLE WITH CURBSIDE BINS — HAZARDOUS MATERIALS</span>
+            </div>
+
+            <div class="p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-4">
+                <div class="space-y-1.5 flex-1 min-w-[200px]">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span id="res-material-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-sm sm:text-base font-extrabold tracking-wide uppercase bg-[#E8F5E9] text-[#2D5A27]">PET BOTTLE</span>
+                    <span id="res-readiness-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold cursor-pointer transition hover:opacity-90 shadow-sm" title="Click to view local city rules"></span>
+                  </div>
+                  <!-- 3-Tier Confidence Indicator -->
+                  <div class="flex items-center gap-2 pt-0.5">
+                    <div class="w-24 h-2 bg-gray-200 rounded-full overflow-hidden">
+                      <div id="res-confidence-bar" class="h-full rounded-full transition-all duration-300" style="width: 84%"></div>
+                    </div>
+                    <span id="res-confidence-text" class="text-xs font-medium text-[#757575]"></span>
+                  </div>
+                </div>
+
+                <!-- Radial Cleanliness Gauge + Number -->
+                <div class="flex items-center gap-3 shrink-0">
+                  <div class="relative w-16 h-16 flex items-center justify-center">
+                    <svg viewBox="0 0 64 64" class="w-16 h-16 -rotate-90">
+                      <circle cx="32" cy="32" r="26" fill="none" stroke="#E5E7EB" stroke-width="6"></circle>
+                      <circle id="res-ring-arc" cx="32" cy="32" r="26" fill="none" stroke="#E53935" stroke-width="6" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="65"></circle>
+                    </svg>
+                    <span id="res-cleanliness-num" class="absolute text-sm font-extrabold tracking-tight text-[#E53935]">60%</span>
+                  </div>
+                  <div class="text-left">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-[#757575]" id="res-score-caption">Cleanliness</div>
+                    <span id="res-clean-binary" class="inline-block mt-0.5 text-xs font-extrabold px-2 py-0.5 rounded-md uppercase">DIRTY</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Cleanliness Progress Bar -->
+              <div class="w-full h-3 bg-gray-200 rounded-full overflow-hidden">
+                <div id="res-cleanliness-bar" class="h-full clean-bar-stripe transition-all duration-300 rounded-full" style="width: 60%"></div>
+              </div>
+
+              <!-- Specialized Sub-info (Textile / E-Waste) -->
+              <div id="specialized-meta-box" class="hidden bg-gray-50 border border-gray-200 rounded-xl p-3 text-xs space-y-2"></div>
+
+              <!-- Readiness Explanation -->
+              <div id="res-readiness-msg" class="text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 flex items-start gap-2"></div>
+
+              <!-- Interactive Contamination Tags -->
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-bold uppercase tracking-wider text-[#757575]">Contamination Tags (tap to toggle)</span>
+                  <span id="res-inference-ms" class="text-[11px] font-mono text-[#757575]">412 ms</span>
+                </div>
+                <div id="res-tags-container" class="flex flex-wrap gap-2"></div>
+              </div>
+
+              <!-- Action Row -->
+              <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-100">
+                <button id="btn-save-history" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 bg-[#2D5A27] hover:bg-[#1B3B18] text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition min-h-[44px] shadow-sm">
+                  <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                  Save Inspection
+                </button>
+                <button id="btn-add-to-batch" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 bg-[#4CAF50] hover:bg-[#43A047] text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition min-h-[44px] shadow-sm">
+                  <i data-lucide="layers" class="w-4 h-4"></i>
+                  Add to Batch
+                </button>
+                <button id="btn-find-dropoff-inline" class="inline-flex items-center justify-center gap-1.5 bg-gray-100 hover:bg-gray-200 text-[#212121] text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-xl transition min-h-[44px]">
+                  <i data-lucide="navigation" class="w-4 h-4 text-[#2D5A27]"></i>
+                  Local Drop-Off
+                </button>
+                <button id="btn-retake-scan" class="inline-flex items-center justify-center gap-1.5 border border-gray-300 hover:bg-gray-50 text-[#212121] text-xs sm:text-sm font-medium px-3 py-2.5 rounded-xl transition min-h-[44px]">
+                  <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                  Retake
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- FEATURE 2: "What If" Dual-Scenario Sorting Prediction -->
+          <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="font-bold text-sm sm:text-base text-[#212121]">"What If" Sorting Prediction</h2>
+                <p class="text-xs text-[#757575]">Compare landfill contamination risk vs. cleaned recovery impact</p>
+              </div>
+              <button id="btn-swap-scenarios" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-[#212121] transition">
+                <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
+                Swap Scenarios
+              </button>
+            </div>
+
+            <div id="prediction-columns" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+            <!-- Commitment Controls -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div class="flex items-center gap-2 text-xs text-[#757575]">
+                <span>Contamination level:</span>
+                <strong id="pred-contam-pct" class="text-[#212121]">40%</strong>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="btn-commit-clean" class="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-lg bg-[#E8F5E9] hover:bg-[#C8E6C9] text-[#2D5A27] border border-[#A5D6A7] transition">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                  <span id="commit-clean-label">I'll Clean This Item</span>
+                </button>
+                <button id="btn-skip-clean" class="text-xs font-medium px-3 py-2 rounded-lg text-[#757575] hover:bg-gray-100 transition">Not Cleaning</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- FEATURE 3: Corrective Guidance Cards (with 30s Interactive Timer) -->
+          <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="font-bold text-sm sm:text-base text-[#212121]">Corrective Guidance</h2>
+                <p class="text-xs text-[#757575]">Adapted for <span id="guidance-city-name" class="font-semibold text-[#2D5A27]">City A (Strict)</span> • Includes optional action timer</p>
+              </div>
+              <span id="guidance-count-pill" class="text-xs font-bold bg-[#E8F5E9] text-[#2D5A27] px-2.5 py-1 rounded-full">0 steps</span>
+            </div>
+            <div id="guidance-cards-list" class="space-y-2.5"></div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: BATCH INTELLIGENCE ==================== -->
+    <section id="view-batches" class="view-section hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-[#212121]">Batch Intelligence &amp; Aggregation</h1>
+          <p class="text-xs sm:text-sm text-[#757575]">Group inspections across shifts, school classes, or weekly progress to spot contamination patterns.</p>
+        </div>
+        <div class="flex items-center gap-2 no-print">
+          <button id="btn-print-batch" class="inline-flex items-center gap-1.5 bg-white hover:bg-gray-50 border border-gray-200 text-[#212121] font-semibold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl transition min-h-[44px]">
+            <i data-lucide="printer" class="w-4 h-4"></i> Print / PDF
+          </button>
+          <button id="btn-open-new-batch" class="inline-flex items-center gap-2 bg-[#2D5A27] hover:bg-[#1B3B18] text-white font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-sm transition min-h-[44px]">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            New Batch / Class Project
+          </button>
+        </div>
+      </div>
+
+      <!-- Batch Selector Strip -->
+      <div id="batch-selector-list" class="flex gap-2.5 overflow-x-auto pb-1 no-scrollbar no-print"></div>
+
+      <!-- Selected Batch Dashboard -->
+      <div id="batch-report-container" class="space-y-5">
+        <!-- Top KPI Row -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm">
+            <div class="text-xs font-semibold text-[#757575]">Items Inspected</div>
+            <div class="text-2xl sm:text-3xl font-extrabold text-[#212121] mt-1" id="batch-kpi-count">0/50</div>
+            <div class="w-full h-1.5 bg-gray-100 rounded-full mt-2 overflow-hidden">
+              <div id="batch-kpi-progress" class="h-full bg-[#4CAF50] rounded-full" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm">
+            <div class="text-xs font-semibold text-[#757575]">Contamination Rate</div>
+            <div class="flex items-baseline gap-2 mt-1">
+              <span class="text-2xl sm:text-3xl font-extrabold text-[#E53935]" id="batch-kpi-rate">0%</span>
+              <span class="text-xs font-bold px-1.5 py-0.5 rounded" id="batch-kpi-delta">vs 22%</span>
+            </div>
+            <div class="text-[11px] text-[#757575] mt-1" id="batch-kpi-sub">0 contaminated items</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm">
+            <div class="text-xs font-semibold text-[#757575]">Net CO&#8322;e Impact</div>
+            <div class="text-2xl sm:text-3xl font-extrabold text-[#2D5A27] mt-1" id="batch-kpi-co2">0.0 kg</div>
+            <div class="text-[11px] text-[#757575] mt-1" id="batch-kpi-co2-note">Clean vs. contaminated path</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm">
+            <div class="text-xs font-semibold text-[#757575]">Materials Recovered</div>
+            <div class="text-2xl sm:text-3xl font-extrabold text-[#43A047] mt-1" id="batch-kpi-kg">0.0 kg</div>
+            <div class="text-[11px] text-[#757575] mt-1" id="batch-kpi-equiv">0 hrs LED power</div>
+          </div>
+        </div>
+
+        <!-- Batch Meta + Quick Actions -->
+        <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="font-bold text-base text-[#212121]" id="batch-detail-title">Morning Shift</h2>
+              <span id="batch-detail-type" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#E8F5E9] text-[#2D5A27]">Collection Centre</span>
+              <span id="batch-project-code" class="hidden text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900"></span>
+            </div>
+            <p class="text-xs text-[#757575]" id="batch-detail-insight"></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <button id="btn-inspect-into-batch" class="inline-flex items-center gap-1.5 bg-[#4CAF50] hover:bg-[#43A047] text-white text-xs font-bold px-3.5 py-2 rounded-lg transition">
+              <i data-lucide="scan-line" class="w-3.5 h-3.5"></i> Inspect Into Batch
+            </button>
+            <button id="btn-copy-batch-summary" class="inline-flex items-center gap-1.5 bg-gray-100 hover:bg-gray-200 text-[#212121] text-xs font-semibold px-3 py-2 rounded-lg transition">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Summary
+            </button>
+            <button id="btn-export-batch-csv" class="inline-flex items-center gap-1.5 bg-gray-100 hover:bg-gray-200 text-[#212121] text-xs font-semibold px-3 py-2 rounded-lg transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- Smart NGO Recommendation Banner (Spec 7.2) -->
+        <div id="batch-ngo-rec-banner" class="bg-[#E8F5E9] border border-[#A5D6A7] rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm no-print">
+          <div class="flex items-center gap-2 text-[#2D5A27]">
+            <i data-lucide="sparkles" class="w-4 h-4 shrink-0"></i>
+            <span id="batch-ngo-rec-text">Recommended local partner based on this batch's top contamination issue.</span>
+          </div>
+          <button id="btn-open-rec-ngo" class="px-3 py-1.5 rounded-lg bg-[#2D5A27] text-white text-xs font-bold hover:bg-[#1B3B18] transition">View Recommended NGOs &rarr;</button>
+        </div>
+
+        <!-- Charts & Insights Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Contamination Breakdown Chart -->
+          <div class="lg:col-span-6 bg-white rounded-2xl border border-gray-200 p-5 shadow-sm space-y-3">
+            <h3 class="font-bold text-sm text-[#212121]">Top Contamination Breakdown</h3>
+            <div class="relative h-60">
+              <canvas id="batch-contam-chart"></canvas>
+            </div>
+            <div id="batch-top3-list" class="space-y-1.5 pt-2 border-t border-gray-100 text-xs"></div>
+          </div>
+
+          <!-- What-If Contamination Reduction Simulator + Action Items -->
+          <div class="lg:col-span-6 space-y-4">
+            <div class="bg-gradient-to-br from-[#1B3B18] to-[#2D5A27] text-white rounded-2xl p-5 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-bold text-sm flex items-center gap-1.5">
+                  <i data-lucide="sliders-horizontal" class="w-4 h-4 text-[#A5D6A7]"></i>
+                  "What-If" Stream Improvement Simulator
+                </h3>
+                <span class="text-xs font-bold bg-white/15 px-2.5 py-0.5 rounded-full" id="sim-target-label">Target: 15%</span>
+              </div>
+              <p class="text-xs text-[#C8E6C9]">Drag to simulate lowering this batch's contamination rate via corrective guidance:</p>
+              <input id="batch-sim-slider" type="range" min="5" max="60" value="15" class="w-full accent-[#A5D6A7] cursor-pointer" />
+              <div class="grid grid-cols-2 gap-3 pt-1">
+                <div class="bg-white/10 rounded-xl p-3 border border-white/10">
+                  <div class="text-[11px] text-[#C8E6C9]">Extra Material Recovered</div>
+                  <div class="text-lg font-extrabold" id="sim-extra-kg">+0.0 kg</div>
+                </div>
+                <div class="bg-white/10 rounded-xl p-3 border border-white/10">
+                  <div class="text-[11px] text-[#C8E6C9]">Additional CO&#8322;e Avoided</div>
+                  <div class="text-lg font-extrabold" id="sim-extra-co2">+0.00 kg</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Auto-Generated Action Items -->
+            <div class="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-bold text-sm text-[#212121]">Auto-Generated Action Items</h3>
+                <button id="btn-mark-all-actions" class="text-xs font-semibold text-[#2D5A27] hover:underline">Mark all done</button>
+              </div>
+              <div id="batch-action-items" class="space-y-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Specialized Streams + Logged Items Table -->
+        <div class="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-bold text-sm text-[#212121]">Batch Inspection Log</h3>
+            <div id="batch-stream-badges" class="flex flex-wrap gap-2 text-xs"></div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs sm:text-sm border-collapse">
+              <thead>
+                <tr class="border-b border-gray-200 text-[#757575] text-xs uppercase">
+                  <th class="py-2 pr-3">Material</th>
+                  <th class="py-2 pr-3">Cleanliness</th>
+                  <th class="py-2 pr-3">Tags</th>
+                  <th class="py-2 pr-3">Status</th>
+                  <th class="py-2 text-right">Time</th>
+                </tr>
+              </thead>
+              <tbody id="batch-items-tbody" class="divide-y divide-gray-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: IMPACT DASHBOARD & HISTORY ==================== -->
+    <section id="view-impact" class="view-section hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-[#212121]">Impact Dashboard &amp; History</h1>
+          <p class="text-xs sm:text-sm text-[#757575]">Track your personal contamination reduction, recovered materials, badges, and inspection history.</p>
+        </div>
+        <div class="flex items-center gap-1 bg-white border border-gray-200 p-1 rounded-xl">
+          <button data-period="week" class="period-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">This Week</button>
+          <button data-period="month" class="period-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">This Month</button>
+          <button data-period="all" class="period-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">All Time</button>
+        </div>
+      </div>
+
+      <!-- Impact Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm space-y-1">
+          <div class="text-xs font-semibold text-[#757575]">Total Inspections</div>
+          <div class="text-3xl font-extrabold text-[#212121]" id="imp-total">0</div>
+          <div class="text-xs text-[#43A047] font-medium" id="imp-clean-split">0 clean • 0 dirty</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm space-y-1">
+          <div class="text-xs font-semibold text-[#757575]">Your Contamination Rate</div>
+          <div class="text-3xl font-extrabold text-[#2D5A27]" id="imp-rate">0%</div>
+          <div class="text-xs text-[#757575]" id="imp-vs-city">City avg: 24%</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm space-y-1">
+          <div class="text-xs font-semibold text-[#757575]">Materials Recovered</div>
+          <div class="text-3xl font-extrabold text-[#43A047]" id="imp-kg">0.0 kg</div>
+          <div class="text-xs text-[#757575]" id="imp-co2">0.00 kg CO&#8322;e avoided</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm space-y-1">
+          <div class="text-xs font-semibold text-[#757575]">Guidance Completed</div>
+          <div class="text-3xl font-extrabold text-[#1976D2]" id="imp-guidance-done">0</div>
+          <div class="text-xs text-[#757575]">Corrective actions logged</div>
+        </div>
+      </div>
+
+      <!-- Gamification Achievement Badges (Spec 4.3) -->
+      <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-bold text-sm text-[#212121] flex items-center gap-1.5">
+            <i data-lucide="award" class="w-4 h-4 text-[#FFB300]"></i>
+            Waste Watcher Milestones &amp; Points
+          </h2>
+          <span id="imp-points-pill" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900">0 pts</span>
+        </div>
+        <div id="impact-badges-row" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+      </div>
+
+      <!-- Trend Line + Material Recovery Bar Chart + Equivalencies -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-gray-200 p-5 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-sm text-[#212121]">Weekly Contamination Trend (%)</h2>
+            <span class="text-xs font-semibold text-[#43A047] bg-[#E8F5E9] px-2.5 py-0.5 rounded-full">Goal: &le;25%</span>
+          </div>
+          <div class="relative h-60">
+            <canvas id="impact-trend-chart"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-gray-200 p-5 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-sm text-[#212121]">Materials Recovered by Stream (kg)</h2>
+            <span class="text-xs text-[#757575]">From clean inspections</span>
+          </div>
+          <div class="relative h-60">
+            <canvas id="impact-materials-chart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Environmental Equivalencies Strip -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-[#E8F5E9] text-[#2D5A27] flex items-center justify-center shrink-0"><i data-lucide="lightbulb" class="w-5 h-5"></i></div>
+          <div>
+            <div class="font-bold text-sm text-[#212121]" id="eq-led">0 hours of LED lighting</div>
+            <div class="text-xs text-[#757575]">Energy saved from clean recycling</div>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-blue-50 text-[#1976D2] flex items-center justify-center shrink-0"><i data-lucide="droplets" class="w-5 h-5"></i></div>
+          <div>
+            <div class="font-bold text-sm text-[#212121]" id="eq-water">0 showers of water saved</div>
+            <div class="text-xs text-[#757575]">Avoided virgin manufacturing water</div>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-50 text-[#FF8F00] flex items-center justify-center shrink-0"><i data-lucide="car" class="w-5 h-5"></i></div>
+          <div>
+            <div class="font-bold text-sm text-[#212121]" id="eq-car">0.0 km not driven</div>
+            <div class="text-xs text-[#757575]">Equivalent tailpipe CO&#8322;e avoided</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- History Log + Data Portability -->
+      <div class="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-base text-[#212121]">Inspection History</h2>
+            <p class="text-xs text-[#757575]">Tap any row to inspect details • Stored locally on your device</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-backup-json" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-gray-100 text-[#212121] hover:bg-gray-200 transition">
+              <i data-lucide="hard-drive-download" class="w-3.5 h-3.5"></i> Backup JSON
+            </button>
+            <label class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-gray-100 text-[#212121] hover:bg-gray-200 transition cursor-pointer">
+              <i data-lucide="hard-drive-upload" class="w-3.5 h-3.5"></i> Restore JSON
+              <input id="restore-json-input" type="file" accept="application/json" class="hidden" />
+            </label>
+            <button id="btn-export-history-csv" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-[#E8F5E9] text-[#2D5A27] hover:bg-[#C8E6C9] transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
+            </button>
+            <button id="btn-clear-history" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-red-50 text-[#E53935] hover:bg-red-100 transition">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete All
+            </button>
+          </div>
+        </div>
+        <div id="history-list" class="divide-y divide-gray-100"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: LOCAL RESOURCES, RULES & NEWS ==================== -->
+    <section id="view-resources" class="view-section hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-[#212121]">Local Resources &amp; City Rules</h1>
+          <p class="text-xs sm:text-sm text-[#757575]">Showing organizations, municipal rules, and local waste news for <strong id="res-city-title" class="text-[#2D5A27]">City A (Strict)</strong>.</p>
+        </div>
+        <div class="flex items-center gap-1 bg-white border border-gray-200 p-1 rounded-xl">
+          <button data-res-tab="ngos" class="res-subtab px-3 py-1.5 rounded-lg text-xs font-semibold transition">NGO &amp; Drop-Offs</button>
+          <button data-res-tab="rules" class="res-subtab px-3 py-1.5 rounded-lg text-xs font-semibold transition">City Rules</button>
+          <button data-res-tab="news" class="res-subtab px-3 py-1.5 rounded-lg text-xs font-semibold transition">Waste News</button>
+        </div>
+      </div>
+
+      <!-- Sub-tab: NGOs -->
+      <div id="res-panel-ngos" class="space-y-4">
+        <div class="flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-[#757575] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="ngo-search-input" type="text" placeholder="Search drop-offs, textile recyclers, repair cafés..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#4CAF50]" />
+          </div>
+          <div id="ngo-filter-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+        </div>
+        <div id="ngo-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- Sub-tab: City Rules -->
+      <div id="res-panel-rules" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-bold text-base text-[#212121]" id="rules-panel-heading">Recycling Guidelines for City A</h2>
+              <p class="text-xs text-[#757575]">Used live by the Recycling Readiness Engine on every inspection.</p>
+            </div>
+            <button id="btn-share-rules" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-[#E8F5E9] text-[#2D5A27] hover:bg-[#C8E6C9] transition">
+              <i data-lucide="share-2" class="w-3.5 h-3.5"></i> Copy Guidelines
+            </button>
+          </div>
+          <div id="city-rules-list" class="divide-y divide-gray-100"></div>
+        </div>
+      </div>
+
+      <!-- Sub-tab: Waste News -->
+      <div id="res-panel-news" class="hidden space-y-4">
+        <div id="news-cards-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-gray-200 px-2 py-1.5 flex items-center justify-around shadow-lg no-print" aria-label="Mobile navigation">
+    <button data-nav="inspect" class="mob-nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-xs font-semibold min-w-[64px]">
+      <i data-lucide="scan-line" class="w-5 h-5"></i><span>Inspect</span>
+    </button>
+    <button data-nav="batches" class="mob-nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-xs font-semibold min-w-[64px]">
+      <i data-lucide="layers" class="w-5 h-5"></i><span>Batches</span>
+    </button>
+    <button data-nav="impact" class="mob-nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-xs font-semibold min-w-[64px]">
+      <i data-lucide="bar-chart-3" class="w-5 h-5"></i><span>Impact</span>
+    </button>
+    <button data-nav="resources" class="mob-nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-xs font-semibold min-w-[64px]">
+      <i data-lucide="map-pin" class="w-5 h-5"></i><span>Resources</span>
+    </button>
+  </nav>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- City Selection Modal -->
+  <div id="modal-city" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl border border-gray-200">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-base text-[#212121]">Select Municipal Rules Region</h2>
+        <button data-close-modal="modal-city" class="p-1 rounded-lg hover:bg-gray-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-[#757575]">Changes Recycling Readiness checks, Corrective Guidance variants, Local NGOs, and City Waste News.</p>
+      <div id="city-options-list" class="space-y-2"></div>
+      <div class="pt-2 border-t border-gray-100 flex items-center gap-2">
+        <input id="postal-code-input" type="text" placeholder="Or enter postal code (e.g. 560001)" class="flex-1 px-3 py-2 text-xs rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#4CAF50]" />
+        <button id="btn-map-postal" class="px-3 py-2 text-xs font-semibold rounded-lg bg-[#E8F5E9] text-[#2D5A27] hover:bg-[#C8E6C9]">Map City</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manual Material Select Modal -->
+  <div id="modal-manual" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl border border-gray-200">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-base text-[#212121]">Manual Material Selection</h2>
+        <button data-close-modal="modal-manual" class="p-1 rounded-lg hover:bg-gray-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-[#757575]">Override the AI classification if lighting or angle caused a misread.</p>
+      <div id="manual-material-grid" class="grid grid-cols-2 gap-2"></div>
+    </div>
+  </div>
+
+  <!-- New Batch Modal -->
+  <div id="modal-new-batch" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl border border-gray-200">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-base text-[#212121]">Create New Batch</h2>
+        <button data-close-modal="modal-new-batch" class="p-1 rounded-lg hover:bg-gray-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="new-batch-form" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-[#757575] mb-1">Batch Type</label>
+          <select id="batch-type-input" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#4CAF50]">
+            <option value="Collection Centre">Collection Centre Shift (up to 100)</option>
+            <option value="School Project">School Class Project (generates join code)</option>
+            <option value="Individual">Individual Accumulation</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#757575] mb-1">Batch Name</label>
+          <input id="batch-name-input" type="text" required placeholder="e.g., Afternoon Shift PET Bottles" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#4CAF50]" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#757575] mb-1">Target Item Count</label>
+          <input id="batch-target-input" type="number" min="5" max="200" value="50" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#4CAF50]" />
+        </div>
+        <button type="submit" class="w-full bg-[#2D5A27] hover:bg-[#1B3B18] text-white font-bold text-sm py-2.5 rounded-xl transition">Start Batch &amp; Inspect</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Onboarding / Quick Tour Modal (Spec Section III.7) -->
+  <div id="modal-tour" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl border border-gray-200">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold uppercase tracking-wider text-[#2D5A27] bg-[#E8F5E9] px-2.5 py-0.5 rounded-full" id="tour-step-badge">Step 1 of 3</span>
+        <button data-close-modal="modal-tour" class="text-xs font-semibold text-[#757575] hover:text-[#212121]">Skip Tour</button>
+      </div>
+      <div id="tour-content" class="space-y-2 py-2"></div>
+      <div class="flex items-center justify-between pt-2 border-t border-gray-100">
+        <button id="btn-tour-prev" class="px-3 py-2 rounded-lg text-xs font-semibold text-[#757575] hover:bg-gray-100">Back</button>
+        <button id="btn-tour-next" class="px-4 py-2 rounded-lg bg-[#2D5A27] hover:bg-[#1B3B18] text-white text-xs font-bold">Next &rarr;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generic Detail / Article / Confirm Modal -->
+  <div id="modal-detail" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-xl overflow-hidden border border-gray-200">
+      <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+        <h2 id="detail-modal-title" class="font-bold text-base text-[#212121] pr-4">Details</h2>
+        <button data-close-modal="modal-detail" class="p-1 rounded-lg hover:bg-gray-100 shrink-0"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="detail-modal-body" class="p-5 overflow-y-auto text-sm space-y-3"></div>
+      <div id="detail-modal-footer" class="px-5 py-3 border-t border-gray-100 flex items-center justify-end gap-2 bg-gray-50"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-20 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+  <script>
+    /* =========================================================================
+       DATA LIBRARIES (Grounded in RECLAIM AI v1.0 Spec + Simplified AI Model)
+       ========================================================================= */
+
+    const MATERIALS = {
+      PET: {
+        id: 'PET', label: 'PET Bottle', icon: 'bottle', color: '#1976D2', bg: '#E3F2FD',
+        cleanCo2Avoided: 0.15, dirtyCo2Emitted: 0.32, recoveredKg: 0.5,
+        fateDirty: 'This food-residue PET bottle can contaminate an entire recycling truck load, sending it to landfill.',
+        fateClean: 'When rinsed, this PET bottle can be recycled into new polyester fiber for clothing or packaging.',
+        statNoteDirty: 'Typical municipal contamination: 15–25% of loads risk rejection.',
+        statNoteClean: 'Recycling 1 PET bottle saves enough energy to power a smartphone for 24 hours.'
+      },
+      HDPE: {
+        id: 'HDPE', label: 'HDPE Container', icon: 'jug', color: '#00838F', bg: '#E0F7FA',
+        cleanCo2Avoided: 0.10, dirtyCo2Emitted: 0.28, recoveredKg: 0.8,
+        fateDirty: 'Unrinsed soap or food residue degrades HDPE resin quality during reprocessing.',
+        fateClean: 'Clean #2 HDPE jugs have up to a 95% recovery rate into new bottles and piping.',
+        statNoteDirty: 'Contaminated HDPE drops recovery efficiency from 95% down to ~40%.',
+        statNoteClean: 'HDPE is one of the highest-demand recycled rigid plastics.'
+      },
+      PAPER_CUP: {
+        id: 'PAPER_CUP', label: 'Paper / Cup', icon: 'cup', color: '#6D4C41', bg: '#EFEBE9',
+        cleanCo2Avoided: 0.08, dirtyCo2Emitted: 0.18, recoveredKg: 0.3,
+        fateDirty: 'Leftover liquid and plastic lining soak surrounding paper bales, ruining fiber recovery.',
+        fateClean: 'Properly emptied and routed to specialized cup drop-offs recovers valuable paper fibers.',
+        statNoteDirty: 'Wet paper fibers weaken and clump, often forcing bales to landfill.',
+        statNoteClean: 'Diverting 1 paper cup/day keeps 365 cups per year out of landfill.'
+      },
+      ALUMINUM: {
+        id: 'ALUMINUM', label: 'Aluminum Can', icon: 'can', color: '#455A64', bg: '#ECEFF1',
+        cleanCo2Avoided: 0.12, dirtyCo2Emitted: 0.25, recoveredKg: 1.2,
+        fateDirty: 'Remaining sugary liquids attract pests and contaminate adjacent paper streams.',
+        fateClean: 'Aluminum is infinitely recyclable and returns to shelves in as little as 60 days.',
+        statNoteDirty: 'Liquid-heavy cans add weight errors at optical sorting lines.',
+        statNoteClean: 'Recycling aluminum uses 95% less energy than smelting virgin ore.'
+      },
+      GLASS: {
+        id: 'GLASS', label: 'Glass Jar / Bottle', icon: 'jar', color: '#2E7D32', bg: '#E8F5E9',
+        cleanCo2Avoided: 0.09, dirtyCo2Emitted: 0.20, recoveredKg: 0.6,
+        fateDirty: 'Food residue and metal lids interfere with cullet furnace purity.',
+        fateClean: 'Clean glass cullet melts at lower temperatures, cutting furnace emissions.',
+        statNoteDirty: 'Non-glass attachments reduce optical sorting accuracy.',
+        statNoteClean: 'Glass can be recycled endlessly without losing purity or strength.'
+      },
+      COMPOSITE: {
+        id: 'COMPOSITE', label: 'Wrapper / Composite', icon: 'wrapper', color: '#00838F', bg: '#E0F2F1',
+        cleanCo2Avoided: 0.04, dirtyCo2Emitted: 0.22, recoveredKg: 0.2,
+        fateDirty: 'Multi-layer foil/plastic film tangles MRF sorting rollers and causes shutdowns.',
+        fateClean: 'Routing clean films/cartons to specialized store drop-offs enables composite lumber recovery.',
+        statNoteDirty: 'Plastic film is a leading cause of sorting machinery jams.',
+        statNoteClean: 'Clean PE film is recycled into composite decking and benches.'
+      },
+      TEXTILE: {
+        id: 'TEXTILE', label: 'Textile — Garment', icon: 'shirt', color: '#388E3C', bg: '#E8F5E9',
+        cleanCo2Avoided: 0.05, dirtyCo2Emitted: 0.24, recoveredKg: 1.5,
+        fateDirty: 'Stained or tangled garments jammed in curbside bins are rejected and landfilled.',
+        fateClean: 'Donating or routing textiles to fabric recyclers recovers wearable clothing or insulation fiber.',
+        statNoteDirty: 'Roughly 85% of discarded textiles currently end up in landfills.',
+        statNoteClean: 'Extending a garment’s life by 1 year cuts its carbon footprint by ~24%.'
+      },
+      EWASTE: {
+        id: 'EWASTE', label: 'E-Waste — Electronics', icon: 'phone', color: '#E65100', bg: '#FFF3E0',
+        cleanCo2Avoided: 0.50, dirtyCo2Emitted: 0.80, recoveredKg: 1.5,
+        fateDirty: 'Lithium batteries in curbside trucks cause compaction fires and leak heavy metals.',
+        fateClean: 'Certified e-waste drop-offs recover copper, gold, and rare earths safely.',
+        statNoteDirty: '1 improperly disposed battery can contaminate up to 1,000 liters of groundwater.',
+        statNoteClean: 'E-waste is the fastest-growing waste stream globally; recovery avoids virgin mining.'
+      }
+    };
+
+    const CONTAMINATION_TAGS = {
+      food_residue: { id: 'food_residue', label: 'Food Residue', penalty: 25, color: '#6D4C41', bg: '#EFEBE9', emoji: '🍔', ngoCat: 'Compost' },
+      liquid: { id: 'liquid', label: 'Liquid Presence', penalty: 20, color: '#1976D2', bg: '#E3F2FD', emoji: '💧', ngoCat: 'Recyclables' },
+      non_recyclable_attachments: { id: 'non_recyclable_attachments', label: 'Non-Recyclable Cap/Lid', penalty: 15, color: '#5D4037', bg: '#F5F5F5', emoji: '🏷️', ngoCat: 'Recyclables' },
+      textile_contamination: { id: 'textile_contamination', label: 'Stain / Hardware', penalty: 30, color: '#388E3C', bg: '#E8F5E9', emoji: '🧵', ngoCat: 'Textiles' },
+      e_waste_hazard: { id: 'e_waste_hazard', label: 'E-Waste Battery Hazard', penalty: 35, color: '#FF8F00', bg: '#FFF3E0', emoji: '⚠️', ngoCat: 'E-Waste' },
+      composite_material: { id: 'composite_material', label: 'Multi-Layer Material', penalty: 20, color: '#00838F', bg: '#E0F7FA', emoji: '♻️', ngoCat: 'Recyclables' }
+    };
+
+    const CITIES = {
+      'city-a': {
+        id: 'city-a', name: 'City A (Strict)', short: 'City A', avgContam: 24,
+        desc: 'Strict rinsing required; #5 caps removed; no curbside paper cups, textiles, or e-waste.',
+        rules: {
+          PET: { curbside: true, mustRinse: true, minClean: 70, capAllowed: false, summary: 'Must be rinsed (≥70% clean). Labels OK. Remove #5 plastic caps.' },
+          HDPE: { curbside: true, mustRinse: true, minClean: 70, capAllowed: false, summary: 'Must be rinsed (#2 plastic). Remove separate-material lids.' },
+          PAPER_CUP: { curbside: false, mustRinse: true, minClean: 80, capAllowed: false, summary: 'NOT accepted curbside (plastic lining). Use specialized drop-off.' },
+          ALUMINUM: { curbside: true, mustRinse: true, minClean: 70, capAllowed: true, summary: 'Must be empty & rinsed. Labels OK; light crush recommended.' },
+          GLASS: { curbside: true, mustRinse: true, minClean: 70, capAllowed: false, summary: 'Rinse jar cleanly and remove metal/plastic lid before curbside.' },
+          COMPOSITE: { curbside: false, mustRinse: true, minClean: 80, capAllowed: false, summary: 'NOT accepted curbside. Route clean film/cartons to store drop-off.' },
+          TEXTILE: { curbside: false, mustRinse: false, minClean: 80, capAllowed: true, summary: 'NOT accepted curbside. Donate gently worn or use textile recycler.' },
+          EWASTE: { curbside: false, mustRinse: false, minClean: 100, capAllowed: false, summary: 'HAZARDOUS — Never place curbside. Use certified e-waste drop-off.' }
+        }
+      },
+      'city-b': {
+        id: 'city-b', name: 'City B (Moderate)', short: 'City B', avgContam: 27,
+        desc: 'Rinse recommended; caps allowed loose; dry paper cups accepted curbside.',
+        rules: {
+          PET: { curbside: true, mustRinse: false, minClean: 60, capAllowed: true, summary: 'Rinse recommended (≥60%). Labels OK. Caps can stay on or loose.' },
+          HDPE: { curbside: true, mustRinse: false, minClean: 60, capAllowed: true, summary: 'Rinse recommended. #2 plastic accepted with lids on.' },
+          PAPER_CUP: { curbside: true, mustRinse: true, minClean: 70, capAllowed: false, summary: 'Accepted curbside ONLY if completely empty & dry (remove plastic lid).' },
+          ALUMINUM: { curbside: true, mustRinse: false, minClean: 60, capAllowed: true, summary: 'Must be empty. No crushing required.' },
+          GLASS: { curbside: true, mustRinse: false, minClean: 60, capAllowed: true, summary: 'Empty jar; light rinse recommended.' },
+          COMPOSITE: { curbside: false, mustRinse: false, minClean: 70, capAllowed: false, summary: 'Film wrappers not accepted curbside; aseptic cartons accepted if empty.' },
+          TEXTILE: { curbside: true, mustRinse: false, minClean: 70, capAllowed: true, summary: 'Accepted in bagged blue-bin textile pickup or local charity drop-offs.' },
+          EWASTE: { curbside: false, mustRinse: false, minClean: 100, capAllowed: false, summary: 'NOT accepted curbside — bring to municipal e-waste drop-off.' }
+        }
+      },
+      'city-c': {
+        id: 'city-c', name: 'City C (Lenient)', short: 'City C', avgContam: 32,
+        desc: 'Minimal prep required for bottles & cans; e-waste still strictly prohibited curbside.',
+        rules: {
+          PET: { curbside: true, mustRinse: false, minClean: 45, capAllowed: true, summary: 'Empty liquid; light rinse encouraged. Caps & labels OK.' },
+          HDPE: { curbside: true, mustRinse: false, minClean: 45, capAllowed: true, summary: 'Empty container; #2 plastic accepted with lid.' },
+          PAPER_CUP: { curbside: true, mustRinse: false, minClean: 50, capAllowed: true, summary: 'Accepted curbside if mostly empty.' },
+          ALUMINUM: { curbside: true, mustRinse: false, minClean: 40, capAllowed: true, summary: 'Empty can and toss directly in blue bin.' },
+          GLASS: { curbside: true, mustRinse: false, minClean: 45, capAllowed: true, summary: 'Empty jar; accepted curbside.' },
+          COMPOSITE: { curbside: false, mustRinse: false, minClean: 60, capAllowed: true, summary: 'Foil chip bags go to trash; cartons accepted if empty.' },
+          TEXTILE: { curbside: true, mustRinse: false, minClean: 50, capAllowed: true, summary: 'Bagged dry textiles accepted, though local donation is preferred.' },
+          EWASTE: { curbside: false, mustRinse: false, minClean: 100, capAllowed: false, summary: 'PROHIBITED curbside — always use designated e-waste collection.' }
+        }
+      }
+    };
+
+    const GUIDANCE_LIBRARY = [
+      {
+        id: 'guid-001', material: 'PET', tags: ['food_residue', 'liquid'], minClean: 0, maxClean: 69, priority: 1,
+        title: 'Rinse the Bottle', icon: 'droplets', time: '30 seconds', timerSec: 30, dismissible: true,
+        actionText: 'I rinsed it', clearsTags: ['food_residue', 'liquid'],
+        body: 'Rinse the PET bottle with water until no food or drink residue remains.',
+        variants: {
+          'city-a': 'Rinse thoroughly until no food particles remain — City A requires ≥70% cleanliness for PET.',
+          'city-b': 'Give the bottle a quick swirl with water to prevent contaminating paper in mixed bins.',
+          'city-c': 'Empty all remaining liquid and give a quick rinse to improve resin recovery.'
+        },
+        impactNote: 'Rinsing increases PET recycling recovery chance from 30% to 85%.'
+      },
+      {
+        id: 'guid-002', material: 'PET', tags: ['non_recyclable_attachments'], minClean: 0, maxClean: 100, priority: 2,
+        title: 'Check & Remove the Cap', icon: 'scissors', time: '15 seconds', timerSec: 15, dismissible: true,
+        actionText: 'I removed it', clearsTags: ['non_recyclable_attachments'],
+        body: 'Unscrew the bottle cap and check local rules.',
+        variants: {
+          'city-a': 'Remove cap — City A does NOT accept #5 polypropylene caps curbside.',
+          'city-b': 'Cap removal optional — City B accepts #5 caps loose or re-attached.',
+          'city-c': 'Caps are accepted in City C, though removing non-plastic rings helps sorting.'
+        },
+        impactNote: 'Separating non-accepted caps improves recycling batch purity.'
+      },
+      {
+        id: 'guid-003', material: 'PAPER_CUP', tags: ['liquid', 'composite_material', 'non_recyclable_attachments'], minClean: 0, maxClean: 100, priority: 1,
+        title: 'Empty & Find Cup Drop-Off', icon: 'coffee', time: '20 seconds', timerSec: 20, dismissible: true,
+        actionText: 'I emptied & checked', clearsTags: ['liquid', 'non_recyclable_attachments'],
+        body: 'Most paper coffee cups have a plastic lining and need specialized drop-off.',
+        variants: {
+          'city-a': 'Remove plastic lid, pour out liquid, and use a specialized coffee cup drop-off (not curbside in City A).',
+          'city-b': 'Pour out all liquid and remove the plastic lid — dry cups are accepted curbside in City B.',
+          'city-c': 'Empty remaining liquid before placing in your City C bin.'
+        },
+        impactNote: 'Diverting 1 cup/day keeps 365 cups per year out of landfill.'
+      },
+      {
+        id: 'guid-004', material: 'TEXTILE', tags: ['textile_contamination', 'food_residue', 'non_recyclable_attachments'], minClean: 0, maxClean: 100, priority: 1,
+        title: 'Prep Textile for Donation or Recycling', icon: 'shirt', time: '2 minutes', timerSec: 30, dismissible: true,
+        actionText: 'Prep completed', clearsTags: ['textile_contamination', 'non_recyclable_attachments'],
+        body: 'Assess garment condition: donate if gently worn, or remove buttons/zippers before textile recycling.',
+        variants: {
+          'city-a': 'City A prohibits curbside textiles. Remove loose hardware and drop at GreenCycle Collectives or Textile Transformation.',
+          'city-b': 'Bag dry textiles for City B pickup, or donate gently worn items to local NGOs.',
+          'city-c': 'Keep dry and bagged; consider donating wearable items before recycling.'
+        },
+        impactNote: 'Removing buttons/zippers raises textile fiber recovery from 15% to 40%.'
+      },
+      {
+        id: 'guid-005', material: 'EWASTE', tags: ['e_waste_hazard'], minClean: 0, maxClean: 100, priority: 1,
+        title: 'DO NOT Recycle Curbside — Locate Drop-Off', icon: 'alert-triangle', time: '2 minutes', timerSec: 0, dismissible: false,
+        actionText: 'Find E-Waste Drop-Off', clearsTags: [], opensResources: 'E-Waste',
+        body: 'Batteries and electronics contain hazardous heavy metals and can spark truck fires. Wipe personal data and bring to a certified e-waste drop-off.',
+        variants: {
+          'city-a': 'Strictly prohibited curbside in City A. Back up & wipe device, then take to E-Waste Recovery Center.',
+          'city-b': 'Strictly prohibited curbside in City B. Take to Metro E-Waste Drop-Off Center.',
+          'city-c': 'Even under lenient City C rules, e-waste is hazardous — use certified electronics recycling.'
+        },
+        impactNote: '1 improperly disposed battery can contaminate 1,000 liters of groundwater.'
+      },
+      {
+        id: 'guid-006', material: 'ALUMINUM', tags: ['liquid', 'food_residue'], minClean: 0, maxClean: 100, priority: 1,
+        title: 'Quick Rinse & Light Crush', icon: 'droplets', time: '10 seconds', timerSec: 10, dismissible: true,
+        actionText: 'I rinsed it', clearsTags: ['liquid', 'food_residue'],
+        body: 'Rinse out remaining beverage — labels can stay on. Lightly crush to save bin space.',
+        variants: {
+          'city-a': 'Empty & rinse cleanly (City A requires clean cans). Lightly crush to save space.',
+          'city-b': 'Empty liquid completely; no need to crush in City B.',
+          'city-c': 'Empty remaining liquid and toss directly into recycling.'
+        },
+        impactNote: 'Rinsing prevents pests and preserves adjacent paper streams.'
+      },
+      {
+        id: 'guid-007', material: 'HDPE', tags: ['food_residue', 'liquid', 'non_recyclable_attachments'], minClean: 0, maxClean: 100, priority: 1,
+        title: 'Rinse #2 HDPE Container', icon: 'droplets', time: '20 seconds', timerSec: 20, dismissible: true,
+        actionText: 'I rinsed it', clearsTags: ['food_residue', 'liquid'],
+        body: 'Rinse soap or food residue from the #2 HDPE container.',
+        variants: {
+          'city-a': 'Rinse thoroughly and remove separate-material pump/lid for City A curbside.',
+          'city-b': 'Quick rinse recommended; lids can stay on in City B.',
+          'city-c': 'Empty remaining product before recycling in City C.'
+        },
+        impactNote: 'Clean HDPE containers achieve 95% recovery vs. 40% when contaminated.'
+      },
+      {
+        id: 'guid-008', material: 'GLASS', tags: ['food_residue', 'non_recyclable_attachments'], minClean: 0, maxClean: 100, priority: 1,
+        title: 'Rinse Jar & Separate Lid', icon: 'droplets', time: '25 seconds', timerSec: 25, dismissible: true,
+        actionText: 'I cleaned it', clearsTags: ['food_residue', 'non_recyclable_attachments'],
+        body: 'Rinse food residue from the glass jar and separate the metal lid.',
+        variants: {
+          'city-a': 'Rinse jar clean and separate the lid before curbside placement in City A.',
+          'city-b': 'Empty and give a quick rinse; labels can remain on.',
+          'city-c': 'Empty jar before placing in your City C glass/mixed bin.'
+        },
+        impactNote: 'Clean cullet reduces glass melting energy by up to 30%.'
+      },
+      {
+        id: 'guid-009', material: 'COMPOSITE', tags: ['composite_material', 'food_residue'], minClean: 0, maxClean: 100, priority: 1,
+        title: 'Keep Film Out of Curbside Bins', icon: 'package-x', time: '30 seconds', timerSec: 0, dismissible: true,
+        actionText: 'Routed properly', clearsTags: ['food_residue'], opensResources: 'Recyclables',
+        body: 'Multi-layer foil wrappers and plastic bags jam sorting rollers. Keep clean films for store drop-off or dispose of foil wrappers in trash.',
+        variants: {
+          'city-a': 'Do NOT put in City A blue bin. Drop clean PE bags at grocery film bins; foil chip bags go to trash.',
+          'city-b': 'Keep plastic bags out of curbside bins; rinse empty aseptic cartons.',
+          'city-c': 'Avoid putting loose bags in bins — bundle or drop at retail film collection.'
+        },
+        impactNote: 'Preventing film tangles avoids costly sorting facility downtime.'
+      }
+    ];
+
+    const SAMPLE_ITEMS = [
+      { id: 'sample-pet-dirty', name: 'Dirty PET Bottle', material: 'PET', confidence: 84, tags: ['food_residue', 'non_recyclable_attachments'], subLabel: 'Water / Soda Bottle', lux: 185 },
+      { id: 'sample-can-clean', name: 'Clean Aluminum Can', material: 'ALUMINUM', confidence: 91, tags: [], subLabel: 'Beverage Can', lux: 240 },
+      { id: 'sample-cup-liquid', name: 'Coffee Cup (Liquid)', material: 'PAPER_CUP', confidence: 76, tags: ['liquid', 'non_recyclable_attachments'], subLabel: 'Lined Paper Cup', lux: 160 },
+      { id: 'sample-hoodie', name: 'Textile — Hoodie', material: 'TEXTILE', confidence: 78, tags: ['textile_contamination'], subLabel: 'Cotton Blend Hoodie', textileCondition: 'moderate', lux: 195 },
+      { id: 'sample-phone', name: 'E-Waste — Phone', material: 'EWASTE', confidence: 88, tags: ['e_waste_hazard'], subLabel: 'Cracked Smartphone', ewasteCondition: 'damaged', lux: 210 },
+      { id: 'sample-hdpe', name: 'HDPE Detergent Jug', material: 'HDPE', confidence: 62, tags: ['food_residue'], subLabel: '#2 Plastic Jug (Moderate Conf.)', lux: 135 },
+      { id: 'sample-chipbag', name: 'Foil Chip Wrapper', material: 'COMPOSITE', confidence: 54, tags: ['composite_material', 'food_residue'], subLabel: 'Multi-Layer Film', lux: 120 },
+      { id: 'sample-glass', name: 'Glass Sauce Jar', material: 'GLASS', confidence: 36, tags: ['food_residue', 'non_recyclable_attachments'], subLabel: 'Low-Light Jar (Retake Tier)', lux: 62 }
+    ];
+
+    const NGOS_BY_CITY = {
+      'city-a': [
+        { id: 'ngo-a1', name: 'GreenCycle Collectives', dist: '0.8 km', categories: ['Textiles', 'Recyclables'], hours: 'Mon–Sat 9am–5pm', rating: '4.8', reviews: 127, address: '42 Maple Ave, Downtown', phone: '(555) 234-8810', accepts: 'Gently worn clothing, clean linens, sorted PET & aluminum.' },
+        { id: 'ngo-a2', name: 'Community Repair Café', dist: '0.5 km', categories: ['Repair', 'E-Waste'], hours: 'Sat–Sun 10am–4pm', rating: '4.9', reviews: 84, address: '18 Civic Plaza, Suite B', phone: '(555) 234-1122', accepts: 'Small appliances, phones, laptops, garments needing patching.' },
+        { id: 'ngo-a3', name: 'Textile Transformation Hub', dist: '1.5 km', categories: ['Textiles'], hours: 'Tue–Sun 10am–6pm', rating: '4.7', reviews: 63, address: '210 Loom St', phone: '(555) 234-9044', accepts: 'Damaged garments, scrap fabric, downcycling textiles (buttons removed).' },
+        { id: 'ngo-a4', name: 'City Recycling & Cup Drop-Off', dist: '2.1 km', categories: ['Recyclables'], hours: 'Daily 7am–7pm', rating: '4.6', reviews: 215, address: '800 Industrial Way', phone: '(555) 234-5500', accepts: 'All #1–#5 plastics, paper coffee cups, clean plastic film, glass.' },
+        { id: 'ngo-a5', name: 'E-Waste Recovery Center', dist: '3.2 km', categories: ['E-Waste'], hours: 'Wed–Sat 9am–4pm', rating: '4.8', reviews: 98, address: '1450 Eco Park Rd', phone: '(555) 234-7731', accepts: 'Smartphones, lithium batteries, laptops, cables, circuit boards.' },
+        { id: 'ngo-a6', name: 'Neighborhood Compost Drop-Off', dist: '1.9 km', categories: ['Compost'], hours: 'Daily 8am–6pm', rating: '4.9', reviews: 51, address: '65 Oak Community Garden', phone: '(555) 234-3309', accepts: 'Food scraps, coffee grounds, yard trimmings.' }
+      ],
+      'city-b': [
+        { id: 'ngo-b1', name: 'Metro Textile Exchange', dist: '1.1 km', categories: ['Textiles'], hours: 'Mon–Sat 10am–6pm', rating: '4.7', reviews: 92, address: '305 Central Blvd', phone: '(555) 401-2211', accepts: 'Wearable clothing, shoes, clean fabric scraps.' },
+        { id: 'ngo-b2', name: 'Metro E-Waste Drop-Off', dist: '2.4 km', categories: ['E-Waste', 'Repair'], hours: 'Tue–Sat 9am–5pm', rating: '4.8', reviews: 110, address: '912 Tech Park Dr', phone: '(555) 401-8890', accepts: 'Phones, batteries, chargers, monitors, certified data wiping.' },
+        { id: 'ngo-b3', name: 'Eastside MRF Community Bin', dist: '1.7 km', categories: ['Recyclables', 'Compost'], hours: 'Daily 8am–8pm', rating: '4.5', reviews: 143, address: '120 River Rd', phone: '(555) 401-6500', accepts: 'PET, HDPE, clean paper cups, glass, compostable organics.' },
+        { id: 'ngo-b4', name: 'FixIt Collective', dist: '0.9 km', categories: ['Repair'], hours: 'Sat 11am–5pm', rating: '4.9', reviews: 67, address: '77 Makers Ln', phone: '(555) 401-3344', accepts: 'Electronics repair, zipper replacement, small home gadgets.' }
+      ],
+      'city-c': [
+        { id: 'ngo-c1', name: 'Southside Goodwill & Reuse', dist: '1.0 km', categories: ['Textiles', 'Recyclables'], hours: 'Daily 9am–7pm', rating: '4.6', reviews: 188, address: '540 Market St', phone: '(555) 709-1200', accepts: 'Gently worn clothes, household goods, books.' },
+        { id: 'ngo-c2', name: 'County Hazardous & E-Waste Hub', dist: '2.9 km', categories: ['E-Waste'], hours: 'Thu–Sun 9am–3pm', rating: '4.8', reviews: 76, address: '2200 County Rd 4', phone: '(555) 709-9940', accepts: 'Batteries, smartphones, laptops, cables, hazardous household items.' },
+        { id: 'ngo-c3', name: 'GreenSprout Compost & Film', dist: '1.4 km', categories: ['Compost', 'Recyclables'], hours: 'Tue–Sun 8am–5pm', rating: '4.7', reviews: 59, address: '88 Grove Way', phone: '(555) 709-4421', accepts: 'Food scraps, clean grocery bags, multi-layer cartons.' }
+      ]
+    };
+
+    const NEWS_BY_CITY = {
+      'city-a': [
+        { id: 'news-a1', title: 'City A Pilot Cuts Recycling Contamination 34% with AI Cameras', source: 'City Official Press', date: 'Oct 2026', tag: 'Trending', teaser: 'Optical inspection paired with resident feedback reduced rejected truckloads across 3 districts.', body: 'A 12-week municipal pilot in City A tested AI-assisted bin audits across 1,400 households. By giving residents immediate feedback on food residue and unaccepted #5 caps, truckload rejections dropped 34%, saving an estimated $180,000 in landfill tipping fees.' },
+        { id: 'news-a2', title: 'New Textile Recycling Drop-Off Opens at Downtown Mall', source: 'Local Gazette', date: 'Nov 2026', tag: 'New Resource', teaser: 'GreenCycle Collectives launches a 7-day drop-off kiosk for both wearable and torn garments.', body: 'Residents can now drop off clean textiles at the east entrance of Downtown Mall. Wearable items go to local community closets, while damaged cotton and polyester blends are routed to fiber downcycling for building insulation.' },
+        { id: 'news-a3', title: 'E-Waste Collection Event This Saturday at Community Center', source: 'City Calendar', date: 'Dec 2026', tag: 'This Week', teaser: 'Free battery, phone, and laptop recycling with on-site data-wipe guidance.', body: 'Bring old smartphones, power banks, and tangled cables this Saturday from 9am to 4pm. Technicians will help residents factory-reset devices before certified metal recovery.' },
+        { id: 'news-a4', title: 'Textile Waste Now 12% of Household Trash — University Study', source: 'Local Research Brief', date: 'Sep 2026', tag: 'Research', teaser: 'Fast-fashion turnover has pushed textiles into the fastest-growing residential trash category.', body: 'A waste characterization audit found that 12% of municipal black-bin weight consists of discarded garments—nearly half of which were still wearable or repairable.' }
+      ],
+      'city-b': [
+        { id: 'news-b1', title: 'City B Updates Curbside Rules: Dry Paper Cups Now Accepted', source: 'Metro Sanitation', date: 'Nov 2026', tag: 'Rule Update', teaser: 'Upgraded MRF hydropulpers allow empty, dry coffee cups without lids.', body: 'Following equipment upgrades at the Eastside Materials Recovery Facility, City B residents may place completely empty and dry paper cups in blue bins—provided plastic lids are removed.' },
+        { id: 'news-b2', title: 'Metro Schools Launch Semester-Long Cafeteria Waste Audits', source: 'Education Daily', date: 'Dec 2026', tag: 'Schools', teaser: '14 schools track milk carton and PET contamination in real time.', body: 'Student Waste Watchers are logging batch contamination rates across school cafeterias, cutting liquid contamination in half within the first month.' },
+        { id: 'news-b3', title: 'Lithium Battery Fires Prompt Stricter E-Waste Reminders', source: 'Fire Safety Dept', date: 'Oct 2026', tag: 'Safety', teaser: 'Three collection truck fires this quarter traced to loose power banks.', body: 'Sanitation crews urge residents never to place phones, vapes, or rechargeable batteries in curbside carts. Free drop-offs operate Tuesday through Saturday.' }
+      ],
+      'city-c': [
+        { id: 'news-c1', title: 'County Expands Free E-Waste & Battery Drop-Off Hours', source: 'County Waste Office', date: 'Nov 2026', tag: 'New Hours', teaser: 'Sunday hours added to keep hazardous electronics out of mixed bins.', body: 'Even with City C’s simplified single-stream rules for bottles and cans, electronics remain strictly prohibited curbside. Extended weekend drop-off hours aim to double safe recovery.' },
+        { id: 'news-c2', title: 'Top 5 Recycling Myths in Single-Stream Cities', source: 'Local Sustainability Blog', date: 'Dec 2026', tag: 'Guide', teaser: 'Why plastic film bags still jam sorting machinery even in lenient programs.', body: 'Single-stream convenience makes recycling easier, but loose plastic bags, greasy pizza boxes, and tangled cords still cause costly stops on the sorting line.' }
+      ]
+    };
+
+    const TOUR_STEPS = [
+      {
+        title: 'Welcome to RECLAIM AI',
+        body: 'Most waste apps only ask "Is this recyclable?" RECLAIM AI inspects how clean an item is, flags contamination, adapts to your city’s rules, and shows the exact step to fix it.'
+      },
+      {
+        title: '3-Tier AI Confidence & Specialized Streams',
+        body: 'Scan with your live camera, upload a photo, or tap any Quick Test Sample. High (≥70%), Moderate (40–69%), and Low (<40%) confidence tiers always give helpful guidance—plus dedicated workflows for Textiles and hazardous E-Waste.'
+      },
+      {
+        title: 'Batch Intelligence & Real-World Action',
+        body: 'Group inspections into Collection Centre shifts or School Class Projects to uncover top contamination patterns, simulate stream improvements, earn Waste Watcher milestones, and find nearby NGO drop-offs.'
+      }
+    ];
+
+    /* =========================================================================
+       APPLICATION STATE
+       ========================================================================= */
+
+    const STORAGE_KEY = 'reclaim_ai_state_v2';
+
+    function createInitialState() {
+      const now = Date.now();
+      const sampleBatchItems = [
+        { id: 'b-i1', material: 'PET', cleanliness: 60, tags: ['food_residue', 'non_recyclable_attachments'], timestamp: now - 3600000 * 5, committed: true },
+        { id: 'b-i2', material: 'PET', cleanliness: 75, tags: ['food_residue'], timestamp: now - 3600000 * 4.8, committed: false },
+        { id: 'b-i3', material: 'PAPER_CUP', cleanliness: 65, tags: ['liquid', 'non_recyclable_attachments'], timestamp: now - 3600000 * 4.5, committed: true },
+        { id: 'b-i4', material: 'ALUMINUM', cleanliness: 100, tags: [], timestamp: now - 3600000 * 4.2, committed: false },
+        { id: 'b-i5', material: 'PET', cleanliness: 100, tags: [], timestamp: now - 3600000 * 4.0, committed: false },
+        { id: 'b-i6', material: 'TEXTILE', cleanliness: 70, tags: ['textile_contamination'], timestamp: now - 3600000 * 3.6, committed: false },
+        { id: 'b-i7', material: 'HDPE', cleanliness: 100, tags: [], timestamp: now - 3600000 * 3.1, committed: false },
+        { id: 'b-i8', material: 'EWASTE', cleanliness: 65, tags: ['e_waste_hazard'], timestamp: now - 3600000 * 2.5, committed: true },
+        { id: 'b-i9', material: 'ALUMINUM', cleanliness: 100, tags: [], timestamp: now - 3600000 * 2.0, committed: false },
+        { id: 'b-i10', material: 'PAPER_CUP', cleanliness: 80, tags: ['liquid'], timestamp: now - 3600000 * 1.4, committed: false },
+        { id: 'b-i11', material: 'PET', cleanliness: 100, tags: [], timestamp: now - 3600000 * 0.9, committed: false },
+        { id: 'b-i12', material: 'GLASS', cleanliness: 100, tags: [], timestamp: now - 3600000 * 0.4, committed: false }
+      ];
+
+      return {
+        city: 'city-a',
+        darkMode: false,
+        activeView: 'inspect',
+        activeResTab: 'ngos',
+        impactPeriod: 'week',
+        scenariosSwapped: false,
+        activeBatchId: null,
+        selectedBatchId: 'batch-demo-1',
+        ngoFilter: 'All',
+        savedNgos: ['ngo-a1'],
+        bookmarkedNews: [],
+        completedGuidanceCount: 6,
+        batches: [
+          {
+            id: 'batch-demo-1',
+            name: 'Morning Shift — Demo Batch',
+            type: 'Collection Centre',
+            targetCount: 50,
+            baselineRate: 22,
+            projectCode: '',
+            createdAt: now - 3600000 * 6,
+            items: sampleBatchItems,
+            checkedActions: []
+          },
+          {
+            id: 'batch-school-1',
+            name: 'Room 302 Cafeteria Audit',
+            type: 'School Project',
+            targetCount: 100,
+            baselineRate: 38,
+            projectCode: 'RCLM-JOJ302',
+            createdAt: now - 86400000 * 3,
+            items: sampleBatchItems.slice(0, 6),
+            checkedActions: []
+          }
+        ],
+        history: sampleBatchItems.slice(0, 6).map((item, idx) => ({
+          ...item,
+          id: 'hist-seed-' + idx,
+          city: 'city-a',
+          confidence: 84 - idx * 3
+        }))
+      };
+    }
+
+    let state = loadState();
+    let currentInspection = {
+      material: 'PET',
+      subLabel: 'Water / Soda Bottle',
+      confidence: 84,
+      tags: ['food_residue', 'non_recyclable_attachments'],
+      inferenceMs: 412,
+      lux: 185,
+      committedClean: null,
+      completedGuidanceIds: [],
+      dismissedGuidanceIds: [],
+      textileCondition: 'moderate',
+      ewasteCondition: 'damaged',
+      previewUrl: null
+    };
+
+    let cameraStream = null;
+    let flashOn = false;
+    let autoScanTimer = null;
+    let activeGuidanceTimers = {};
+    let tourIndex = 0;
+    let batchChartInstance = null;
+    let trendChartInstance = null;
+    let materialsChartInstance = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return { ...createInitialState(), ...JSON.parse(raw) };
+      } catch (e) {}
+      return createInitialState();
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function applyTheme() {
+      document.documentElement.classList.toggle('dark', Boolean(state.darkMode));
+      const btn = document.getElementById('btn-toggle-theme');
+      if (btn) {
+        btn.innerHTML = `<i data-lucide="${state.darkMode ? 'sun' : 'moon'}" class="w-4 h-4 text-[#E8F5E9]"></i>`;
+        lucide.createIcons();
+      }
+    }
+
+    /* =========================================================================
+       UTILITIES
+       ========================================================================= */
+
+    function calcCleanliness(tags) {
+      let score = 100;
+      (tags || []).forEach(t => { if (CONTAMINATION_TAGS[t]) score -= CONTAMINATION_TAGS[t].penalty; });
+      return Math.max(0, Math.min(100, score));
+    }
+
+    function getConfidenceTier(conf) {
+      if (conf >= 70) return { tier: 'high', label: `High confidence (${conf}%)`, color: '#43A047' };
+      if (conf >= 40) return { tier: 'moderate', label: `Moderate confidence (${conf}%) — verify item`, color: '#FFB300' };
+      return { tier: 'low', label: `Low confidence (${conf}%) — retake or select manually`, color: '#E53935' };
+    }
+
+    function evaluateReadiness(materialId, cleanliness, tags, cityId) {
+      const city = CITIES[cityId] || CITIES['city-a'];
+      const rule = city.rules[materialId] || city.rules.PET;
+      const hasCap = tags.includes('non_recyclable_attachments');
+
+      if (materialId === 'EWASTE') return { status: 'hazard', badge: '⚠️ DO NOT CURBSIDE', bg: '#FF8F00', text: '#FFFFFF', message: rule.summary };
+      if (!rule.curbside) return { status: 'info', badge: 'ℹ️ DROP-OFF ONLY', bg: '#1976D2', text: '#FFFFFF', message: rule.summary };
+
+      const issues = [];
+      if (cleanliness < rule.minClean) issues.push(`cleanliness is ${cleanliness}% (needs ≥${rule.minClean}% in ${city.short})`);
+      if (hasCap && !rule.capAllowed) issues.push(`caps/lids must be removed in ${city.short}`);
+
+      if (issues.length === 0) return { status: 'ready', badge: '🟢 READY', bg: '#43A047', text: '#FFFFFF', message: `Great! This item meets ${city.name} curbside recycling requirements.` };
+      return { status: 'not_ready', badge: '🟡 NOT READY', bg: '#FFB300', text: '#212121', message: `Not ready for ${city.short} curbside: ${issues.join('; ')}. Follow corrective guidance below.` };
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = { success: 'bg-[#2D5A27] text-white', warning: 'bg-[#FFB300] text-[#212121]', error: 'bg-[#E53935] text-white', info: 'bg-[#1976D2] text-white' };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-semibold flex items-center gap-2 transition ${colors[type] || colors.success}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 2800);
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+      } else { fallbackCopy(text, successMsg); }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast(successMsg); } catch (e) { showToast('Could not copy automatically', 'error'); }
+      ta.remove();
+    }
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${filename}`);
+    }
+
+    function downloadCSV(filename, rows) {
+      const csv = rows.map(r => r.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      downloadFile(filename, csv, 'text/csv;charset=utf-8;');
+    }
+
+    function renderItemSVG(materialId) {
+      const svgs = {
+        PET: `<svg viewBox="0 0 80 80" class="w-24 h-24"><rect x="31" y="8" width="18" height="8" rx="2" fill="#E53935"/><path d="M33 16h14l4 10v40a6 6 0 0 1-6 6H35a6 6 0 0 1-6-6V26l4-10z" fill="#64B5F6" fill-opacity="0.88" stroke="#E3F2FD" stroke-width="2"/><rect x="29" y="34" width="22" height="14" fill="#FFFFFF" fill-opacity="0.78"/><circle cx="38" cy="57" r="5" fill="#6D4C41" fill-opacity="0.85"/></svg>`,
+        ALUMINUM: `<svg viewBox="0 0 80 80" class="w-24 h-24"><rect x="24" y="16" width="32" height="50" rx="6" fill="#B0BEC5" stroke="#ECEFF1" stroke-width="2"/><ellipse cx="40" cy="18" rx="14" ry="4" fill="#CFD8DC"/><rect x="24" y="30" width="32" height="18" fill="#43A047"/><path d="M35 39l4 4 7-8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+        PAPER_CUP: `<svg viewBox="0 0 80 80" class="w-24 h-24"><path d="M22 22h36l-5 46H27L22 22z" fill="#D7CCC8" stroke="#EFEBE9" stroke-width="2"/><rect x="19" y="15" width="42" height="7" rx="3" fill="#FFFFFF"/><rect x="24" y="34" width="32" height="16" fill="#8D6E63"/><path d="M40 27c2 3 4 5 4 7a4 4 0 1 1-8 0c0-2 2-4 4-7z" fill="#1976D2"/></svg>`,
+        TEXTILE: `<svg viewBox="0 0 80 80" class="w-24 h-24"><path d="M26 16l-14 14 8 8 6-5v33h28V33l6 5 8-8-14-14-8 6h-12l-8-6z" fill="#66BB6A" stroke="#E8F5E9" stroke-width="2"/><circle cx="46" cy="48" r="5" fill="#6D4C41" fill-opacity="0.75"/></svg>`,
+        EWASTE: `<svg viewBox="0 0 80 80" class="w-24 h-24"><rect x="24" y="10" width="32" height="60" rx="6" fill="#37474F" stroke="#FFB300" stroke-width="2.5"/><rect x="28" y="18" width="24" height="42" rx="2" fill="#263238"/><path d="M34 24l12 14-8 6 10 12" fill="none" stroke="#FF8F00" stroke-width="2.5" stroke-linecap="round"/><circle cx="40" cy="65" r="2.5" fill="#90A4AE"/></svg>`,
+        HDPE: `<svg viewBox="0 0 80 80" class="w-24 h-24"><rect x="30" y="10" width="16" height="8" rx="2" fill="#00838F"/><path d="M24 22h28l6 10v34a5 5 0 0 1-5 5H25a5 5 0 0 1-5-5V32l4-10z" fill="#80DEEA" stroke="#E0F7FA" stroke-width="2"/><rect x="46" y="30" width="7" height="16" rx="3" fill="#101A11"/></svg>`,
+        COMPOSITE: `<svg viewBox="0 0 80 80" class="w-24 h-24"><path d="M22 16l4 4h28l4-4v48l-4-4H26l-4 4V16z" fill="#26A69A" stroke="#E0F2F1" stroke-width="2"/><circle cx="40" cy="40" r="10" fill="#FFB300" fill-opacity="0.9"/></svg>`,
+        GLASS: `<svg viewBox="0 0 80 80" class="w-24 h-24"><rect x="27" y="12" width="26" height="8" rx="2" fill="#90A4AE"/><rect x="22" y="20" width="36" height="48" rx="8" fill="#A5D6A7" fill-opacity="0.7" stroke="#E8F5E9" stroke-width="2"/><rect x="26" y="34" width="28" height="18" rx="2" fill="#FFFFFF" fill-opacity="0.8"/></svg>`
+      };
+      return svgs[materialId] || svgs.PET;
+    }
+
+    /* =========================================================================
+       NAVIGATION
+       ========================================================================= */
+
+    function switchView(viewName) {
+      state.activeView = viewName;
+      saveState();
+
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.toggle('hidden', sec.id !== `view-${viewName}`));
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === viewName;
+        btn.className = `nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5 ${
+          active ? 'bg-white text-[#2D5A27] shadow-sm font-bold' : 'text-white/85 hover:bg-white/10'
+        }`;
+      });
+      document.querySelectorAll('.mob-nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === viewName;
+        btn.className = `mob-nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-xs font-semibold min-w-[64px] ${
+          active ? 'text-[#2D5A27] bg-[#E8F5E9]' : 'text-[#757575]'
+        }`;
+      });
+
+      if (viewName === 'batches') renderBatchesView();
+      if (viewName === 'impact') renderImpactView();
+      if (viewName === 'resources') renderResourcesView();
+      if (viewName === 'inspect') renderInspectionResult();
+      lucide.createIcons();
+    }
+
+    function updateHeaderAndBanner() {
+      const city = CITIES[state.city] || CITIES['city-a'];
+      document.getElementById('header-city-label').textContent = city.name;
+      document.getElementById('guidance-city-name').textContent = city.name;
+      document.getElementById('res-city-title').textContent = city.name;
+
+      const banner = document.getElementById('active-batch-banner');
+      const activeBatch = state.batches.find(b => b.id === state.activeBatchId);
+      if (activeBatch) {
+        banner.classList.remove('hidden');
+        const contamCount = activeBatch.items.filter(i => (i.tags || []).length > 0).length;
+        const rate = activeBatch.items.length ? Math.round((contamCount / activeBatch.items.length) * 100) : 0;
+        document.getElementById('banner-batch-name').textContent = activeBatch.name;
+        document.getElementById('banner-batch-progress').textContent = `${activeBatch.items.length}/${activeBatch.targetCount}`;
+        document.getElementById('banner-batch-rate').textContent = `• Contamination so far: ${rate}%`;
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    /* =========================================================================
+       INSPECTION ENGINE, CAMERA HUD & TIMERS
+       ========================================================================= */
+
+    function clearAllGuidanceTimers() {
+      Object.values(activeGuidanceTimers).forEach(id => clearInterval(id));
+      activeGuidanceTimers = {};
+    }
+
+    function renderQuickSamples() {
+      const grid = document.getElementById('sample-items-grid');
+      grid.innerHTML = SAMPLE_ITEMS.map(s => `
+        <button data-sample-id="${s.id}" class="sample-btn text-left p-2.5 rounded-xl border border-gray-200 hover:border-[#4CAF50] hover:bg-[#E8F5E9]/40 transition flex flex-col gap-0.5">
+          <span class="text-xs font-bold text-[#212121] truncate">${s.name}</span>
+          <span class="text-[11px] text-[#757575] truncate">${s.tags.length ? s.tags.length + ' tag(s)' : 'Clean'} • ${s.confidence}%</span>
+        </button>
+      `).join('');
+
+      grid.querySelectorAll('.sample-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const sample = SAMPLE_ITEMS.find(x => x.id === btn.dataset.sampleId);
+          if (sample) runSimulatedInference(sample);
+        });
+      });
+    }
+
+    function runSimulatedInference(sample, previewDataUrl = null, dimLight = false) {
+      clearAllGuidanceTimers();
+      if (!autoScanTimer) stopCamera();
+      const scanLine = document.getElementById('scan-line-el');
+      scanLine.classList.remove('hidden');
+
+      const previewImg = document.getElementById('preview-image');
+      const stage = document.getElementById('viewfinder-stage');
+      if (previewDataUrl) {
+        previewImg.src = previewDataUrl;
+        previewImg.classList.remove('hidden');
+        stage.classList.add('hidden');
+      } else if (!cameraStream) {
+        previewImg.classList.add('hidden');
+        stage.classList.remove('hidden');
+        document.getElementById('sample-svg-holder').innerHTML = renderItemSVG(sample.material);
+        document.getElementById('viewfinder-caption').textContent = sample.name;
+      }
+
+      const luxVal = sample.lux || (dimLight ? 64 : 190);
+      const effectiveLux = flashOn ? Math.max(luxVal + 110, 180) : luxVal;
+      const luxBadge = document.getElementById('hud-lux-badge');
+      luxBadge.textContent = `${effectiveLux} lux`;
+      luxBadge.className = `text-[11px] font-semibold px-2 py-0.5 rounded-full ${effectiveLux < 100 ? 'bg-amber-100 text-amber-900' : 'bg-[#E8F5E9] text-[#2D5A27]'}`;
+      document.getElementById('lighting-warning').classList.toggle('hidden', effectiveLux >= 100);
+
+      setTimeout(() => {
+        scanLine.classList.add('hidden');
+        currentInspection = {
+          material: sample.material,
+          subLabel: sample.subLabel || MATERIALS[sample.material].label,
+          confidence: flashOn && sample.confidence < 70 ? Math.min(82, sample.confidence + 18) : sample.confidence,
+          tags: [...sample.tags],
+          inferenceMs: Math.floor(290 + Math.random() * 210),
+          lux: effectiveLux,
+          committedClean: null,
+          completedGuidanceIds: [],
+          dismissedGuidanceIds: [],
+          textileCondition: sample.textileCondition || 'moderate',
+          ewasteCondition: sample.ewasteCondition || 'damaged',
+          previewUrl: previewDataUrl
+        };
+        renderInspectionResult();
+      }, 320);
+    }
+
+    function analyzeImageCanvas(imgElOrVideo, keepLiveCamera = false) {
+      const canvas = document.getElementById('analysis-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = 224;
+      canvas.height = 224;
+      ctx.drawImage(imgElOrVideo, 0, 0, 224, 224);
+      const data = ctx.getImageData(0, 0, 224, 224).data;
+
+      let rSum = 0, gSum = 0, bSum = 0, brightPixels = 0;
+      const total = data.length / 4;
+      for (let i = 0; i < data.length; i += 4) {
+        rSum += data[i]; gSum += data[i + 1]; bSum += data[i + 2];
+        const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        if (lum > 210) brightPixels++;
+      }
+      const avgR = rSum / total, avgG = gSum / total, avgB = bSum / total;
+      const avgLum = 0.299 * avgR + 0.587 * avgG + 0.114 * avgB;
+      const estLux = Math.round(avgLum * 1.45);
+      const dimLight = estLux < 100;
+      const specularRatio = brightPixels / total;
+
+      let material = 'PET', tags = [];
+      let confidence = dimLight ? 38 : Math.min(93, Math.max(58, Math.round(68 + specularRatio * 60)));
+
+      if (avgLum < 55) { material = 'EWASTE'; tags = ['e_waste_hazard']; }
+      else if (avgR > avgG + 20 && avgR > avgB + 20) { material = 'PAPER_CUP'; tags = ['liquid']; }
+      else if (avgG > avgR + 12 && avgG > avgB + 10) { material = 'TEXTILE'; tags = ['textile_contamination']; }
+      else if (avgB > avgR + 12) { material = 'PET'; tags = specularRatio > 0.12 ? ['liquid'] : ['food_residue']; }
+      else if (specularRatio > 0.22) { material = 'ALUMINUM'; tags = []; }
+      else { material = 'HDPE'; tags = ['food_residue']; }
+
+      const dataUrl = keepLiveCamera ? null : canvas.toDataURL('image/jpeg', 0.8);
+      runSimulatedInference({
+        name: `Captured ${MATERIALS[material].label}`,
+        material, subLabel: 'Camera / Uploaded Frame', confidence, tags, lux: estLux
+      }, dataUrl, dimLight);
+    }
+
+    async function startCamera() {
+      if (cameraStream) { stopCamera(); return; }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Live camera unavailable here — use Upload Photo or Quick Samples.', 'warning');
+        return;
+      }
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        const video = document.getElementById('camera-video');
+        video.srcObject = cameraStream;
+        video.classList.remove('hidden');
+        document.getElementById('viewfinder-stage').classList.add('hidden');
+        document.getElementById('preview-image').classList.add('hidden');
+        document.getElementById('btn-capture-frame').classList.remove('hidden');
+        document.getElementById('camera-btn-label').textContent = 'Stop Camera';
+      } catch (err) {
+        showToast('Camera permission denied — use Upload Photo or Quick Samples.', 'warning');
+      }
+    }
+
+    function stopCamera() {
+      if (autoScanTimer) { clearInterval(autoScanTimer); autoScanTimer = null; document.getElementById('autoscan-label').textContent = 'Auto-Scan: Off'; }
+      if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
+      document.getElementById('camera-video').classList.add('hidden');
+      document.getElementById('btn-capture-frame').classList.add('hidden');
+      document.getElementById('camera-btn-label').textContent = 'Live Camera';
+    }
+
+    function toggleFlash() {
+      flashOn = !flashOn;
+      document.getElementById('flash-label').textContent = `Flash: ${flashOn ? 'On' : 'Off'}`;
+      document.getElementById('flash-fill-overlay').classList.toggle('hidden', !flashOn);
+      if (cameraStream) {
+        const track = cameraStream.getVideoTracks()[0];
+        if (track && track.applyConstraints) {
+          track.applyConstraints({ advanced: [{ torch: flashOn }] }).catch(() => {});
+        }
+      }
+      if (flashOn && currentInspection.lux < 100) {
+        document.getElementById('lighting-warning').classList.add('hidden');
+        document.getElementById('hud-lux-badge').textContent = `${currentInspection.lux + 120} lux`;
+        showToast('Fill flash enabled — lighting improved');
+      }
+    }
+
+    function toggleAutoScan() {
+      if (autoScanTimer) {
+        clearInterval(autoScanTimer);
+        autoScanTimer = null;
+        document.getElementById('autoscan-label').textContent = 'Auto-Scan: Off';
+        showToast('Continuous 0.5s auto-scan paused', 'info');
+        return;
+      }
+      document.getElementById('autoscan-label').textContent = 'Auto-Scan: 0.5s';
+      showToast('Auto-scan active (500ms inference loop)');
+      autoScanTimer = setInterval(() => {
+        const video = document.getElementById('camera-video');
+        if (cameraStream && video.readyState >= 2) {
+          analyzeImageCanvas(video, true);
+        } else {
+          // Subtle pulse indicator on demo frame
+          document.getElementById('scan-line-el').classList.toggle('hidden');
+        }
+      }, 1500);
+    }
+
+    function renderInspectionResult() {
+      const m = MATERIALS[currentInspection.material] || MATERIALS.PET;
+      const cleanliness = calcCleanliness(currentInspection.tags);
+      const isClean = cleanliness >= 70;
+      const confInfo = getConfidenceTier(currentInspection.confidence);
+      const readiness = evaluateReadiness(currentInspection.material, cleanliness, currentInspection.tags, state.city);
+
+      document.getElementById('ewaste-hazard-banner').classList.toggle('hidden', currentInspection.material !== 'EWASTE');
+
+      const matBadge = document.getElementById('res-material-badge');
+      matBadge.textContent = m.label.toUpperCase();
+      matBadge.style.backgroundColor = m.bg;
+      matBadge.style.color = m.color;
+
+      const rdBadge = document.getElementById('res-readiness-badge');
+      rdBadge.textContent = readiness.badge;
+      rdBadge.style.backgroundColor = readiness.bg;
+      rdBadge.style.color = readiness.text;
+
+      const cBar = document.getElementById('res-confidence-bar');
+      cBar.style.width = `${currentInspection.confidence}%`;
+      cBar.style.backgroundColor = confInfo.color;
+      document.getElementById('res-confidence-text').textContent = confInfo.label;
+
+      // Radial SVG ring + number
+      const ringColor = cleanliness >= 70 ? '#43A047' : cleanliness >= 45 ? '#FFB300' : '#E53935';
+      const arc = document.getElementById('res-ring-arc');
+      const circumference = 2 * Math.PI * 26;
+      arc.style.strokeDasharray = circumference.toFixed(2);
+      arc.style.strokeDashoffset = (circumference * (1 - cleanliness / 100)).toFixed(2);
+      arc.style.stroke = ringColor;
+
+      const scoreNum = document.getElementById('res-cleanliness-num');
+      scoreNum.textContent = `${cleanliness}%`;
+      scoreNum.style.color = ringColor;
+
+      const binEl = document.getElementById('res-clean-binary');
+      if (currentInspection.material === 'TEXTILE') {
+        document.getElementById('res-score-caption').textContent = 'Textile Grade';
+        binEl.textContent = cleanliness >= 80 ? 'GENTLY WORN' : cleanliness >= 50 ? 'MODERATE' : 'DAMAGED';
+        binEl.className = `inline-block mt-0.5 text-xs font-extrabold px-2 py-0.5 rounded-md uppercase ${cleanliness >= 80 ? 'bg-[#E8F5E9] text-[#2D5A27]' : cleanliness >= 50 ? 'bg-amber-100 text-amber-900' : 'bg-red-100 text-[#E53935]'}`;
+      } else {
+        document.getElementById('res-score-caption').textContent = 'Cleanliness';
+        binEl.textContent = isClean ? 'CLEAN' : 'DIRTY';
+        binEl.className = `inline-block mt-0.5 text-xs font-extrabold px-2 py-0.5 rounded-md uppercase ${isClean ? 'bg-[#E8F5E9] text-[#2D5A27]' : 'bg-red-100 text-[#E53935]'}`;
+      }
+
+      const cProg = document.getElementById('res-cleanliness-bar');
+      cProg.style.width = `${cleanliness}%`;
+      cProg.style.backgroundColor = ringColor;
+
+      // Specialized Textile / E-Waste metadata
+      const specBox = document.getElementById('specialized-meta-box');
+      if (currentInspection.material === 'TEXTILE') {
+        specBox.classList.remove('hidden');
+        const rec = cleanliness >= 80 ? 'Donate or reuse locally — extends garment life & cuts carbon footprint by ~24%.' :
+                    cleanliness >= 50 ? 'Repair (sew button / patch) or take to a textile recycler after removing hardware.' :
+                    'Route to a textile recycler for downcycling into insulation or wiping cloths.';
+        specBox.innerHTML = `
+          <div class="font-bold text-[#2D5A27] flex items-center gap-1.5"><i data-lucide="shirt" class="w-4 h-4"></i> Textile Stream Assessment</div>
+          <p class="text-[#212121]">${rec}</p>
+        `;
+      } else if (currentInspection.material === 'EWASTE') {
+        specBox.classList.remove('hidden');
+        specBox.innerHTML = `
+          <div class="font-bold text-[#E65100] flex items-center gap-1.5"><i data-lucide="cpu" class="w-4 h-4"></i> E-Waste Stream Assessment</div>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            ${['functional', 'damaged', 'non_functional', 'cables'].map(c => `
+              <button data-ewaste-cond="${c}" class="ewaste-cond-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${
+                currentInspection.ewasteCondition === c ? 'bg-[#FF8F00] text-white border-[#FF8F00]' : 'bg-white text-[#212121] border-gray-200'
+              }">${c.replace('_', ' ')}</button>
+            `).join('')}
+          </div>
+          <p class="text-[#212121] pt-1">${
+            currentInspection.ewasteCondition === 'functional' ? 'Functional device: Back up, factory reset, and donate locally (offsets ~80 kg CO₂e manufacturing).' :
+            currentInspection.ewasteCondition === 'damaged' ? 'Damaged / repairable: Visit a local Repair Café before recycling.' :
+            currentInspection.ewasteCondition === 'cables' ? 'Cables: Coil and bring to an e-waste cable recovery bin (recovers copper).' :
+            'End-of-life: Power off completely and deliver to a certified hazardous e-waste drop-off.'
+          }</p>
+        `;
+        specBox.querySelectorAll('.ewaste-cond-btn').forEach(b => {
+          b.addEventListener('click', () => { currentInspection.ewasteCondition = b.dataset.ewasteCond; renderInspectionResult(); });
+        });
+      } else {
+        specBox.classList.add('hidden');
+      }
+
+      document.getElementById('res-readiness-msg').innerHTML = `<i data-lucide="info" class="w-4 h-4 text-[#2D5A27] shrink-0 mt-0.5"></i><span>${readiness.message}</span>`;
+      document.getElementById('res-inference-ms').textContent = `${currentInspection.inferenceMs} ms`;
+
+      const tagsContainer = document.getElementById('res-tags-container');
+      tagsContainer.innerHTML = Object.values(CONTAMINATION_TAGS).map(t => {
+        const active = currentInspection.tags.includes(t.id);
+        return `
+          <button data-toggle-tag="${t.id}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+            active ? 'shadow-sm' : 'opacity-45 hover:opacity-80 bg-white text-[#757575] border-gray-200'
+          }" style="${active ? `background:${t.bg};color:${t.color};border-color:${t.color}66` : ''}">
+            <span>${t.emoji}</span>
+            <span>${t.label}</span>
+            ${active ? `<span class="text-[10px] opacity-80">−${t.penalty}%</span>` : ''}
+          </button>
+        `;
+      }).join('');
+
+      tagsContainer.querySelectorAll('[data-toggle-tag]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tid = btn.dataset.toggleTag;
+          if (currentInspection.tags.includes(tid)) currentInspection.tags = currentInspection.tags.filter(x => x !== tid);
+          else currentInspection.tags.push(tid);
+          renderInspectionResult();
+        });
+      });
+
+      renderPredictionSplit(m, cleanliness);
+      renderGuidanceCards(m, cleanliness);
+      lucide.createIcons();
+    }
+
+    function renderPredictionSplit(m, cleanliness) {
+      document.getElementById('pred-contam-pct').textContent = `${100 - cleanliness}%`;
+      document.getElementById('commit-clean-label').textContent = currentInspection.committedClean === true ? 'Committed to Cleaning ✓' : "I'll Clean This Item";
+
+      const asIsCard = `
+        <div class="rounded-xl p-4 border border-red-200 bg-gradient-to-b from-red-50/90 to-white space-y-2.5 transition ${currentInspection.committedClean === true ? 'opacity-55' : ''}">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wide text-[#E53935]">🚫 If Submitted As-Is</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-[#E53935]">Landfill Risk</span>
+          </div>
+          <div class="text-xs font-semibold text-[#212121]">Destination: Landfill / Incinerator</div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="bg-white border border-red-100 rounded-lg p-2">
+              <div class="text-[10px] text-[#757575]">CO&#8322;e Emitted</div>
+              <div class="font-extrabold text-[#E53935]">+${m.dirtyCo2Emitted.toFixed(2)} kg</div>
+            </div>
+            <div class="bg-white border border-red-100 rounded-lg p-2">
+              <div class="text-[10px] text-[#757575]">Recovered</div>
+              <div class="font-extrabold text-[#212121]">0.0 kg</div>
+            </div>
+          </div>
+          <p class="text-xs text-[#212121]/85 leading-relaxed">${m.fateDirty}</p>
+          <p class="text-[11px] text-[#757575] italic">${m.statNoteDirty}</p>
+        </div>
+      `;
+
+      const cleanCard = `
+        <div class="rounded-xl p-4 border ${currentInspection.committedClean === true ? 'border-[#43A047] ring-2 ring-[#4CAF50]/35' : 'border-green-200'} bg-gradient-to-b from-[#E8F5E9]/90 to-white space-y-2.5 transition ${currentInspection.committedClean === false ? 'opacity-50 grayscale' : ''}">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wide text-[#2D5A27]">♻️ If Cleaned &amp; Sorted</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#C8E6C9] text-[#2D5A27]">${currentInspection.committedClean === true ? 'Committed ✓' : 'MRF Recovery'}</span>
+          </div>
+          <div class="text-xs font-semibold text-[#212121]">Destination: Materials Recovery Facility</div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="bg-white border border-green-100 rounded-lg p-2">
+              <div class="text-[10px] text-[#757575]">CO&#8322;e Avoided</div>
+              <div class="font-extrabold text-[#2D5A27]">−${m.cleanCo2Avoided.toFixed(2)} kg</div>
+            </div>
+            <div class="bg-white border border-green-100 rounded-lg p-2">
+              <div class="text-[10px] text-[#757575]">Recovered</div>
+              <div class="font-extrabold text-[#43A047]">${m.recoveredKg.toFixed(1)} kg</div>
+            </div>
+          </div>
+          <p class="text-xs text-[#212121]/85 leading-relaxed">${m.fateClean}</p>
+          <p class="text-[11px] text-[#757575] italic">${m.statNoteClean}</p>
+        </div>
+      `;
+
+      document.getElementById('prediction-columns').innerHTML = state.scenariosSwapped ? cleanCard + asIsCard : asIsCard + cleanCard;
+    }
+
+    function renderGuidanceCards(m, cleanliness) {
+      const container = document.getElementById('guidance-cards-list');
+      const matching = GUIDANCE_LIBRARY.filter(g => {
+        if (currentInspection.dismissedGuidanceIds.includes(g.id)) return false;
+        if (g.material !== m.id) return false;
+        if (cleanliness < g.minClean || cleanliness > g.maxClean) return false;
+        if (g.tags.length === 0) return true;
+        return g.tags.some(t => currentInspection.tags.includes(t));
+      }).sort((a, b) => a.priority - b.priority);
+
+      if (matching.length === 0) {
+        document.getElementById('guidance-count-pill').textContent = 'Ready';
+        container.innerHTML = `
+          <div class="rounded-xl border border-[#A5D6A7] bg-[#E8F5E9]/60 p-4 flex items-start gap-3">
+            <div class="w-9 h-9 rounded-lg bg-[#43A047] text-white flex items-center justify-center shrink-0">
+              <i data-lucide="check" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="font-bold text-sm text-[#2D5A27]">No Corrective Steps Needed</h3>
+              <p class="text-xs text-[#212121]/85 mt-0.5">This ${m.label} has no blocking contamination tags. Follow ${CITIES[state.city].name} placement rules and save it to your log or active batch.</p>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      document.getElementById('guidance-count-pill').textContent = `${matching.length} step${matching.length > 1 ? 's' : ''}`;
+      container.innerHTML = matching.map(g => {
+        const done = currentInspection.completedGuidanceIds.includes(g.id);
+        const bodyText = (g.variants && g.variants[state.city]) ? g.variants[state.city] : g.body;
+        return `
+          <div class="rounded-xl border p-4 transition ${done ? 'bg-gray-50 border-gray-200 opacity-75' : g.material === 'EWASTE' ? 'bg-orange-50/70 border-[#FF8F00]' : 'bg-white border-gray-200'}">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${g.material === 'EWASTE' ? 'bg-[#FF8F00] text-white' : 'bg-[#E8F5E9] text-[#2D5A27]'}">
+                  <i data-lucide="${g.icon}" class="w-5 h-5"></i>
+                </div>
+                <div class="space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h3 class="font-bold text-sm text-[#212121]">${g.title}</h3>
+                    <span class="text-[11px] text-[#757575]">• ${g.time}</span>
+                    ${done ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E8F5E9] text-[#2D5A27]">Done ✓</span>' : ''}
+                  </div>
+                  <p class="text-xs text-[#212121]/85 leading-relaxed">${bodyText}</p>
+                  <p class="text-[11px] font-medium text-[#2D5A27]">${g.impactNote}</p>
+                </div>
+              </div>
+              ${g.dismissible ? `<button data-dismiss-guid="${g.id}" class="text-gray-400 hover:text-gray-600 p-1" title="Dismiss"><i data-lucide="x" class="w-4 h-4"></i></button>` : ''}
+            </div>
+            <div class="mt-3 pl-12 flex flex-wrap items-center gap-2">
+              <button data-complete-guid="${g.id}" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${
+                done ? 'bg-gray-200 text-gray-600 cursor-default' : g.material === 'EWASTE' ? 'bg-[#FF8F00] hover:bg-[#E65100] text-white' : 'bg-[#2D5A27] hover:bg-[#1B3B18] text-white'
+              }">${done ? 'Completed ✓' : g.actionText}</button>
+              ${(!done && g.timerSec > 0) ? `
+                <button data-timer-guid="${g.id}" data-timer-sec="${g.timerSec}" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-[#212121] inline-flex items-center gap-1 transition">
+                  <i data-lucide="timer" class="w-3.5 h-3.5 text-[#2D5A27]"></i>
+                  <span id="timer-label-${g.id}">Start ${g.timerSec}s Timer</span>
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('[data-complete-guid]').forEach(btn => {
+        btn.addEventListener('click', () => completeGuidanceItem(btn.dataset.completeGuid));
+      });
+
+      container.querySelectorAll('[data-timer-guid]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const gid = btn.dataset.timerGuid;
+          let remaining = Number(btn.dataset.timerSec) || 30;
+          if (activeGuidanceTimers[gid]) {
+            clearInterval(activeGuidanceTimers[gid]);
+            delete activeGuidanceTimers[gid];
+            completeGuidanceItem(gid);
+            return;
+          }
+          const lbl = document.getElementById(`timer-label-${gid}`);
+          if (lbl) lbl.textContent = `${remaining}s — tap when done`;
+          activeGuidanceTimers[gid] = setInterval(() => {
+            remaining--;
+            const el = document.getElementById(`timer-label-${gid}`);
+            if (remaining <= 0) {
+              clearInterval(activeGuidanceTimers[gid]);
+              delete activeGuidanceTimers[gid];
+              completeGuidanceItem(gid);
+            } else if (el) {
+              el.textContent = `${remaining}s — tap when done`;
+            }
+          }, 1000);
+        });
+      });
+
+      container.querySelectorAll('[data-dismiss-guid]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentInspection.dismissedGuidanceIds.push(btn.dataset.dismissGuid);
+          renderInspectionResult();
+        });
+      });
+    }
+
+    function completeGuidanceItem(gid) {
+      const g = GUIDANCE_LIBRARY.find(x => x.id === gid);
+      if (!g) return;
+      if (activeGuidanceTimers[gid]) { clearInterval(activeGuidanceTimers[gid]); delete activeGuidanceTimers[gid]; }
+      if (!currentInspection.completedGuidanceIds.includes(gid)) {
+        currentInspection.completedGuidanceIds.push(gid);
+        state.completedGuidanceCount += 1;
+        if (g.clearsTags && g.clearsTags.length) {
+          currentInspection.tags = currentInspection.tags.filter(t => !g.clearsTags.includes(t));
+        }
+        saveState();
+        showToast(`Completed "${g.title}" (+5 pts)`);
+        renderInspectionResult();
+      }
+      if (g.opensResources) {
+        state.ngoFilter = g.opensResources;
+        state.activeResTab = 'ngos';
+        switchView('resources');
+      }
+    }
+
+    function saveCurrentInspection(addToBatch = false) {
+      const cleanliness = calcCleanliness(currentInspection.tags);
+      const record = {
+        id: 'insp-' + Date.now(),
+        material: currentInspection.material,
+        cleanliness,
+        tags: [...currentInspection.tags],
+        confidence: currentInspection.confidence,
+        city: state.city,
+        committed: currentInspection.committedClean === true,
+        timestamp: Date.now()
+      };
+
+      state.history.unshift(record);
+
+      if (addToBatch) {
+        const targetBatch = state.batches.find(b => b.id === (state.activeBatchId || state.selectedBatchId)) || state.batches[0];
+        if (targetBatch) {
+          targetBatch.items.unshift(record);
+          state.activeBatchId = targetBatch.id;
+          state.selectedBatchId = targetBatch.id;
+          showToast(`Logged ${MATERIALS[record.material].label} to "${targetBatch.name}" (${targetBatch.items.length}/${targetBatch.targetCount})`);
+        }
+      } else {
+        showToast(`Saved ${MATERIALS[record.material].label} (${cleanliness}% clean) to history`);
+      }
+
+      saveState();
+      updateHeaderAndBanner();
+    }
+
+    /* =========================================================================
+       BATCH INTELLIGENCE VIEW
+       ========================================================================= */
+
+    function renderBatchesView() {
+      const strip = document.getElementById('batch-selector-list');
+      strip.innerHTML = state.batches.map(b => {
+        const active = b.id === state.selectedBatchId;
+        return `
+          <button data-select-batch="${b.id}" class="shrink-0 px-4 py-2.5 rounded-xl border text-left transition ${
+            active ? 'bg-[#2D5A27] text-white border-[#2D5A27] shadow-sm' : 'bg-white text-[#212121] border-gray-200 hover:border-[#4CAF50]'
+          }">
+            <div class="text-xs font-bold">${b.name}</div>
+            <div class="text-[11px] ${active ? 'text-[#C8E6C9]' : 'text-[#757575]'}">${b.type} • ${b.items.length}/${b.targetCount} items</div>
+          </button>
+        `;
+      }).join('');
+
+      strip.querySelectorAll('[data-select-batch]').forEach(btn => {
+        btn.addEventListener('click', () => { state.selectedBatchId = btn.dataset.selectBatch; saveState(); renderBatchesView(); });
+      });
+
+      const batch = state.batches.find(b => b.id === state.selectedBatchId) || state.batches[0];
+      if (!batch) return;
+
+      const total = batch.items.length;
+      const contamItems = batch.items.filter(i => (i.tags || []).length > 0);
+      const contamRate = total > 0 ? Math.round((contamItems.length / total) * 100) : 0;
+      const delta = contamRate - (batch.baselineRate || 22);
+
+      let netCo2 = 0, totalKg = 0;
+      const tagCounts = {};
+      let textileCount = 0, ewasteCount = 0;
+
+      batch.items.forEach(item => {
+        const m = MATERIALS[item.material] || MATERIALS.PET;
+        if (item.material === 'TEXTILE') textileCount++;
+        if (item.material === 'EWASTE') ewasteCount++;
+        if ((item.tags || []).length === 0 || item.cleanliness >= 70) { netCo2 += m.cleanCo2Avoided; totalKg += m.recoveredKg; }
+        else { netCo2 -= m.dirtyCo2Emitted; }
+        (item.tags || []).forEach(t => { tagCounts[t] = (tagCounts[t] || 0) + 1; });
+      });
+
+      document.getElementById('batch-kpi-count').textContent = `${total}/${batch.targetCount}`;
+      document.getElementById('batch-kpi-progress').style.width = `${Math.min(100, Math.round((total / Math.max(1, batch.targetCount)) * 100))}%`;
+      document.getElementById('batch-kpi-rate').textContent = `${contamRate}%`;
+      const deltaEl = document.getElementById('batch-kpi-delta');
+      deltaEl.textContent = `${delta >= 0 ? '↑ +' : '↓ '}${delta} pts`;
+      deltaEl.className = `text-xs font-bold px-1.5 py-0.5 rounded ${delta > 0 ? 'bg-red-100 text-[#E53935]' : 'bg-[#E8F5E9] text-[#2D5A27]'}`;
+      document.getElementById('batch-kpi-sub').textContent = `${contamItems.length} of ${total} items contaminated`;
+
+      document.getElementById('batch-kpi-co2').textContent = `${netCo2 >= 0 ? '+' : ''}${netCo2.toFixed(2)} kg`;
+      document.getElementById('batch-kpi-co2').style.color = netCo2 >= 0 ? '#2D5A27' : '#E53935';
+      document.getElementById('batch-kpi-kg').textContent = `${totalKg.toFixed(1)} kg`;
+      document.getElementById('batch-kpi-equiv').textContent = `${Math.max(0, Math.round(totalKg * 16))} hrs LED power`;
+
+      document.getElementById('batch-detail-title').textContent = batch.name;
+      document.getElementById('batch-detail-type').textContent = batch.type;
+      const codeEl = document.getElementById('batch-project-code');
+      if (batch.projectCode) { codeEl.textContent = `Join Code: ${batch.projectCode}`; codeEl.classList.remove('hidden'); }
+      else { codeEl.classList.add('hidden'); }
+
+      const sortedTags = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]);
+      const topTag = sortedTags[0];
+      document.getElementById('batch-detail-insight').textContent = topTag
+        ? `Top issue: ${CONTAMINATION_TAGS[topTag[0]].label} appeared in ${topTag[1]} item(s) (${Math.round((topTag[1] / Math.max(1, total)) * 100)}% of batch).`
+        : 'Zero contamination detected in this batch — great job!';
+
+      // Smart NGO recommendation based on top issue
+      const recCat = topTag ? (CONTAMINATION_TAGS[topTag[0]].ngoCat || 'Recyclables') : 'Recyclables';
+      document.getElementById('batch-ngo-rec-text').textContent = topTag
+        ? `Top contamination is ${CONTAMINATION_TAGS[topTag[0]].label} — recommended local ${recCat} drop-offs available in ${CITIES[state.city].short}.`
+        : `Looking for specialized textile or e-waste partners in ${CITIES[state.city].short}?`;
+      document.getElementById('btn-open-rec-ngo').onclick = () => {
+        state.ngoFilter = recCat;
+        state.activeResTab = 'ngos';
+        switchView('resources');
+      };
+
+      const ctx = document.getElementById('batch-contam-chart').getContext('2d');
+      if (batchChartInstance) batchChartInstance.destroy();
+      const labels = sortedTags.length ? sortedTags.map(([k]) => CONTAMINATION_TAGS[k].label) : ['Clean Items'];
+      const values = sortedTags.length ? sortedTags.map(([, v]) => v) : [Math.max(1, total)];
+      const colors = sortedTags.length ? sortedTags.map(([k]) => CONTAMINATION_TAGS[k].color) : ['#4CAF50'];
+
+      batchChartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: { labels, datasets: [{ data: values, backgroundColor: colors, borderWidth: 2, borderColor: state.darkMode ? '#182119' : '#FFFFFF' }] },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 }, color: state.darkMode ? '#F1F5F1' : '#212121' } } }
+        }
+      });
+
+      document.getElementById('batch-top3-list').innerHTML = sortedTags.slice(0, 3).map(([k, v], i) => `
+        <div class="flex items-center justify-between">
+          <span class="font-medium text-[#212121]">${i + 1}. ${CONTAMINATION_TAGS[k].emoji} ${CONTAMINATION_TAGS[k].label}</span>
+          <span class="font-bold text-[#757575]">${v} items (${Math.round((v / Math.max(1, total)) * 100)}%)</span>
+        </div>
+      `).join('') || '<div class="text-[#43A047] font-medium">No contamination tags recorded yet.</div>';
+
+      const slider = document.getElementById('batch-sim-slider');
+      const updateSim = () => {
+        const targetRate = Number(slider.value);
+        document.getElementById('sim-target-label').textContent = `Target: ${targetRate}%`;
+        const improvementPts = Math.max(0, contamRate - targetRate);
+        const extraItemsClean = (improvementPts / 100) * Math.max(total, batch.targetCount);
+        document.getElementById('sim-extra-kg').textContent = `+${(extraItemsClean * 0.65).toFixed(1)} kg`;
+        document.getElementById('sim-extra-co2').textContent = `+${(extraItemsClean * 0.22).toFixed(2)} kg`;
+      };
+      slider.oninput = updateSim;
+      updateSim();
+
+      const actions = [
+        'Rinse all PET & HDPE containers before scanning',
+        'Separate non-recyclable caps & coffee cup lids',
+        'Route textiles & e-waste to dedicated local drop-offs'
+      ];
+      const actEl = document.getElementById('batch-action-items');
+      actEl.innerHTML = actions.map((txt, idx) => {
+        const checked = (batch.checkedActions || []).includes(idx);
+        return `
+          <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-gray-100 hover:bg-gray-50 cursor-pointer text-xs sm:text-sm">
+            <input type="checkbox" data-action-idx="${idx}" ${checked ? 'checked' : ''} class="w-4 h-4 accent-[#2D5A27] rounded" />
+            <span class="${checked ? 'line-through text-[#757575]' : 'text-[#212121] font-medium'}">${txt}</span>
+          </label>
+        `;
+      }).join('');
+      actEl.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const idx = Number(cb.dataset.actionIdx);
+          batch.checkedActions = batch.checkedActions || [];
+          if (cb.checked && !batch.checkedActions.includes(idx)) batch.checkedActions.push(idx);
+          if (!cb.checked) batch.checkedActions = batch.checkedActions.filter(x => x !== idx);
+          saveState();
+          renderBatchesView();
+        });
+      });
+
+      document.getElementById('batch-stream-badges').innerHTML = `
+        <span class="px-2.5 py-0.5 rounded-full bg-[#E8F5E9] text-[#2D5A27] font-semibold">🧵 Textiles: ${textileCount}</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-orange-100 text-[#E65100] font-semibold">⚠️ E-Waste: ${ewasteCount}</span>
+      `;
+
+      document.getElementById('batch-items-tbody').innerHTML = batch.items.map(it => {
+        const m = MATERIALS[it.material] || MATERIALS.PET;
+        const clean = it.cleanliness >= 70;
+        const tStr = new Date(it.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        return `
+          <tr>
+            <td class="py-2.5 pr-3 font-semibold text-[#212121]">${m.label}</td>
+            <td class="py-2.5 pr-3 font-bold ${clean ? 'text-[#43A047]' : 'text-[#E53935]'}">${it.cleanliness}%</td>
+            <td class="py-2.5 pr-3">${(it.tags || []).length ? it.tags.map(t => CONTAMINATION_TAGS[t]?.emoji || '').join(' ') : '<span class="text-[#757575]">None</span>'}</td>
+            <td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${clean ? 'bg-[#E8F5E9] text-[#2D5A27]' : 'bg-red-100 text-[#E53935]'}">${clean ? 'Clean' : 'Needs Fix'}</span></td>
+            <td class="py-2.5 text-right text-[#757575]">${tStr}</td>
+          </tr>
+        `;
+      }).join('') || '<tr><td colspan="5" class="py-6 text-center text-[#757575]">No items logged in this batch yet. Tap "Inspect Into Batch" to start.</td></tr>';
+    }
+
+    /* =========================================================================
+       IMPACT DASHBOARD, GAMIFICATION & HISTORY
+       ========================================================================= */
+
+    function renderImpactView() {
+      document.querySelectorAll('.period-btn').forEach(btn => {
+        const active = btn.dataset.period === state.impactPeriod;
+        btn.className = `period-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+          active ? 'bg-[#2D5A27] text-white' : 'text-[#757575] hover:bg-gray-100'
+        }`;
+      });
+
+      const now = Date.now();
+      const cutoff = state.impactPeriod === 'week' ? now - 7 * 86400000 : state.impactPeriod === 'month' ? now - 30 * 86400000 : 0;
+      const items = state.history.filter(h => h.timestamp >= cutoff);
+
+      const total = items.length;
+      const cleanItems = items.filter(i => i.cleanliness >= 70);
+      const dirtyItems = total - cleanItems.length;
+      const rate = total > 0 ? Math.round((dirtyItems / total) * 100) : 0;
+      const cityAvg = (CITIES[state.city] || CITIES['city-a']).avgContam;
+
+      let kg = 0, co2 = 0;
+      const streamKg = { PET: 0, ALUMINUM: 0, HDPE: 0, PAPER_CUP: 0, TEXTILE: 0, EWASTE: 0 };
+      cleanItems.forEach(i => {
+        const m = MATERIALS[i.material] || MATERIALS.PET;
+        kg += m.recoveredKg;
+        co2 += m.cleanCo2Avoided;
+        if (streamKg[i.material] !== undefined) streamKg[i.material] += m.recoveredKg;
+      });
+
+      document.getElementById('imp-total').textContent = total;
+      document.getElementById('imp-clean-split').textContent = `${cleanItems.length} clean • ${dirtyItems} dirty`;
+      document.getElementById('imp-rate').textContent = `${rate}%`;
+      const diff = rate - cityAvg;
+      document.getElementById('imp-vs-city').textContent = `City avg: ${cityAvg}% (${diff <= 0 ? diff + '% better' : '+' + diff + '% above'})`;
+      document.getElementById('imp-kg').textContent = `${kg.toFixed(1)} kg`;
+      document.getElementById('imp-co2').textContent = `${co2.toFixed(2)} kg CO₂e avoided`;
+      document.getElementById('imp-guidance-done').textContent = state.completedGuidanceCount;
+
+      document.getElementById('eq-led').textContent = `${Math.round(co2 * 53)} hours of LED lighting`;
+      document.getElementById('eq-water').textContent = `${Math.round(kg * 2.4)} showers of water saved`;
+      document.getElementById('eq-car').textContent = `${(co2 * 4.1).toFixed(1)} km not driven`;
+
+      // Gamification Points & Badges (1 pt per inspection + 5 pts per guidance completed)
+      const totalPoints = state.history.length + state.completedGuidanceCount * 5;
+      document.getElementById('imp-points-pill').textContent = `${totalPoints} pts`;
+      const badges = [
+        { name: 'Waste Watcher', req: '5+ inspections', unlocked: state.history.length >= 5, emoji: '🔍' },
+        { name: 'Rinse Master', req: '5+ guidance steps', unlocked: state.completedGuidanceCount >= 5, emoji: '💧' },
+        { name: 'Stream Improver', req: 'Rate ≤ City Avg', unlocked: total > 0 && rate <= cityAvg, emoji: '🌱' },
+        { name: 'Zero-Hazard Hero', req: 'Logged E-Waste', unlocked: state.history.some(h => h.material === 'EWASTE'), emoji: '⚡' }
+      ];
+      document.getElementById('impact-badges-row').innerHTML = badges.map(b => `
+        <div class="p-3 rounded-xl border text-center transition ${b.unlocked ? 'bg-[#E8F5E9]/70 border-[#A5D6A7]' : 'bg-gray-50 border-gray-200 opacity-55'}">
+          <div class="text-xl">${b.emoji}</div>
+          <div class="text-xs font-bold text-[#212121] mt-1">${b.name}</div>
+          <div class="text-[10px] text-[#757575]">${b.unlocked ? 'Unlocked ✓' : b.req}</div>
+        </div>
+      `).join('');
+
+      const axisColor = state.darkMode ? '#9FB0A1' : '#757575';
+      const ctx = document.getElementById('impact-trend-chart').getContext('2d');
+      if (trendChartInstance) trendChartInstance.destroy();
+      trendChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: ['Week 1', 'Week 2', 'Week 3', 'This Week'],
+          datasets: [{
+            label: 'Contamination Rate (%)',
+            data: [38, 34, 29, rate || 22],
+            borderColor: '#4CAF50',
+            backgroundColor: 'rgba(76, 175, 80, 0.16)',
+            fill: true, tension: 0.35, pointRadius: 5, pointBackgroundColor: '#2D5A27'
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, max: 60, ticks: { color: axisColor, callback: v => v + '%' } },
+            x: { ticks: { color: axisColor } }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      const mCtx = document.getElementById('impact-materials-chart').getContext('2d');
+      if (materialsChartInstance) materialsChartInstance.destroy();
+      materialsChartInstance = new Chart(mCtx, {
+        type: 'bar',
+        data: {
+          labels: ['PET', 'Aluminum', 'HDPE', 'Paper Cup', 'Textile', 'E-Waste'],
+          datasets: [{
+            label: 'kg Recovered',
+            data: [streamKg.PET, streamKg.ALUMINUM, streamKg.HDPE, streamKg.PAPER_CUP, streamKg.TEXTILE, streamKg.EWASTE],
+            backgroundColor: ['#1976D2', '#455A64', '#00838F', '#6D4C41', '#388E3C', '#FF8F00'],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true, maintainAspectRatio: false,
+          scales: {
+            x: { beginAtZero: true, ticks: { color: axisColor, callback: v => v + ' kg' } },
+            y: { ticks: { color: axisColor } }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      const listEl = document.getElementById('history-list');
+      listEl.innerHTML = state.history.map(h => {
+        const m = MATERIALS[h.material] || MATERIALS.PET;
+        const clean = h.cleanliness >= 70;
+        const dateStr = new Date(h.timestamp).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        return `
+          <div class="py-3 flex items-center justify-between gap-3">
+            <button data-view-hist="${h.id}" class="flex items-center gap-3 min-w-0 flex-1 text-left hover:opacity-80 transition">
+              <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 font-bold text-xs" style="background:${m.bg};color:${m.color}">${m.id.slice(0, 3)}</div>
+              <div class="min-w-0">
+                <div class="font-bold text-sm text-[#212121] truncate">${m.label} <span class="text-xs font-semibold ${clean ? 'text-[#43A047]' : 'text-[#E53935]'}">• ${h.cleanliness}%</span></div>
+                <div class="text-xs text-[#757575] truncate">${dateStr} • ${(h.tags || []).length ? h.tags.map(t => CONTAMINATION_TAGS[t]?.label || t).join(', ') : 'No contamination'}</div>
+              </div>
+            </button>
+            <button data-del-hist="${h.id}" class="p-2 rounded-lg text-gray-400 hover:text-[#E53935] hover:bg-red-50 transition" title="Delete entry">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        `;
+      }).join('') || '<div class="py-8 text-center text-sm text-[#757575]">No saved inspections yet. Scan an item and tap "Save Inspection".</div>';
+
+      listEl.querySelectorAll('[data-view-hist]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const h = state.history.find(x => x.id === btn.dataset.viewHist);
+          if (!h) return;
+          const m = MATERIALS[h.material] || MATERIALS.PET;
+          const rd = evaluateReadiness(h.material, h.cleanliness, h.tags || [], h.city || state.city);
+          openDetailModal(`Inspection Detail — ${m.label}`, `
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-sm">${m.label}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold" style="background:${rd.bg};color:${rd.text}">${rd.badge}</span>
+              </div>
+              <p><strong>Cleanliness Score:</strong> ${h.cleanliness}% (${h.cleanliness >= 70 ? 'CLEAN' : 'DIRTY'})</p>
+              <p><strong>AI Confidence:</strong> ${h.confidence || 80}%</p>
+              <p><strong>Contamination Tags:</strong> ${(h.tags || []).length ? h.tags.map(t => CONTAMINATION_TAGS[t]?.label || t).join(', ') : 'None'}</p>
+              <p><strong>City Rules Applied:</strong> ${(CITIES[h.city || state.city] || CITIES['city-a']).name}</p>
+              <p class="text-xs bg-gray-50 p-3 rounded-xl border border-gray-200">${rd.message}</p>
+            </div>
+          `);
+        });
+      });
+
+      listEl.querySelectorAll('[data-del-hist]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.history = state.history.filter(x => x.id !== btn.dataset.delHist);
+          saveState();
+          renderImpactView();
+          showToast('Inspection removed');
+        });
+      });
+      lucide.createIcons();
+    }
+
+    /* =========================================================================
+       RESOURCES, CITY RULES & NEWS (WITH IN-ARTICLE SEARCH)
+       ========================================================================= */
+
+    function renderResourcesView() {
+      document.querySelectorAll('.res-subtab').forEach(btn => {
+        const active = btn.dataset.resTab === state.activeResTab;
+        btn.className = `res-subtab px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+          active ? 'bg-[#2D5A27] text-white' : 'text-[#757575] hover:bg-gray-100'
+        }`;
+      });
+
+      document.getElementById('res-panel-ngos').classList.toggle('hidden', state.activeResTab !== 'ngos');
+      document.getElementById('res-panel-rules').classList.toggle('hidden', state.activeResTab !== 'rules');
+      document.getElementById('res-panel-news').classList.toggle('hidden', state.activeResTab !== 'news');
+
+      renderNgoCards();
+      renderCityRules();
+      renderNewsCards();
+      lucide.createIcons();
+    }
+
+    function renderNgoCards() {
+      const filters = ['All', 'Textiles', 'E-Waste', 'Recyclables', 'Compost', 'Repair', 'Saved'];
+      const chipBox = document.getElementById('ngo-filter-chips');
+      chipBox.innerHTML = filters.map(f => `
+        <button data-ngo-filter="${f}" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+          state.ngoFilter === f ? 'bg-[#2D5A27] text-white border-[#2D5A27]' : 'bg-white text-[#212121] border-gray-200 hover:border-[#4CAF50]'
+        }">${f}</button>
+      `).join('');
+
+      chipBox.querySelectorAll('[data-ngo-filter]').forEach(btn => {
+        btn.addEventListener('click', () => { state.ngoFilter = btn.dataset.ngoFilter; renderNgoCards(); });
+      });
+
+      const q = (document.getElementById('ngo-search-input').value || '').toLowerCase().trim();
+      const list = (NGOS_BY_CITY[state.city] || NGOS_BY_CITY['city-a']).filter(n => {
+        if (state.ngoFilter === 'Saved' && !state.savedNgos.includes(n.id)) return false;
+        if (state.ngoFilter !== 'All' && state.ngoFilter !== 'Saved' && !n.categories.includes(state.ngoFilter)) return false;
+        if (q && !(n.name.toLowerCase().includes(q) || n.accepts.toLowerCase().includes(q) || n.categories.join(' ').toLowerCase().includes(q))) return false;
+        return true;
+      });
+
+      const grid = document.getElementById('ngo-cards-grid');
+      grid.innerHTML = list.map(n => {
+        const saved = state.savedNgos.includes(n.id);
+        const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(n.name + ' ' + n.address)}`;
+        return `
+          <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm flex flex-col justify-between gap-3">
+            <div class="space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="font-bold text-sm text-[#212121]">${n.name}</h3>
+                  <div class="text-xs text-[#757575]">${n.dist} away • ${n.rating} ★ (${n.reviews})</div>
+                </div>
+                <button data-save-ngo="${n.id}" class="p-1.5 rounded-lg ${saved ? 'text-[#FFB300] bg-amber-50' : 'text-gray-400 hover:bg-gray-100'}" title="Save favorite">
+                  <i data-lucide="bookmark" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <div class="flex flex-wrap gap-1">
+                ${n.categories.map(c => `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#E8F5E9] text-[#2D5A27]">${c}</span>`).join('')}
+              </div>
+              <p class="text-xs text-[#212121]/85">${n.accepts}</p>
+              <div class="text-[11px] text-[#757575]">Hours: ${n.hours}</div>
+            </div>
+            <div class="flex items-center gap-2 pt-2 border-t border-gray-100">
+              <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#2D5A27] hover:bg-[#1B3B18] text-white text-xs font-bold py-2 rounded-lg transition">
+                <i data-lucide="navigation" class="w-3.5 h-3.5"></i> Directions
+              </a>
+              <button data-ngo-detail="${n.id}" class="px-3 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-semibold text-[#212121] transition">Details</button>
+            </div>
+          </div>
+        `;
+      }).join('') || '<div class="col-span-full py-8 text-center text-sm text-[#757575]">No matching resources found for this filter.</div>';
+
+      grid.querySelectorAll('[data-save-ngo]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.saveNgo;
+          if (state.savedNgos.includes(id)) { state.savedNgos = state.savedNgos.filter(x => x !== id); showToast('Removed from Saved', 'info'); }
+          else { state.savedNgos.push(id); showToast('Saved to Favorites'); }
+          saveState();
+          renderNgoCards();
+        });
+      });
+
+      grid.querySelectorAll('[data-ngo-detail]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const n = (NGOS_BY_CITY[state.city] || []).find(x => x.id === btn.dataset.ngoDetail);
+          if (!n) return;
+          openDetailModal(n.name, `
+            <div class="space-y-2">
+              <p><strong>Address:</strong> ${n.address} (${n.dist} away)</p>
+              <p><strong>Phone:</strong> ${n.phone}</p>
+              <p><strong>Hours:</strong> ${n.hours}</p>
+              <p><strong>Accepted Items:</strong> ${n.accepts}</p>
+              <p><strong>Rating:</strong> ${n.rating} ★ (${n.reviews} community reviews)</p>
+            </div>
+          `);
+        });
+      });
+      lucide.createIcons();
+    }
+
+    function renderCityRules() {
+      const city = CITIES[state.city] || CITIES['city-a'];
+      document.getElementById('rules-panel-heading').textContent = `Recycling Guidelines for ${city.name}`;
+      document.getElementById('city-rules-list').innerHTML = Object.entries(city.rules).map(([matId, rule]) => {
+        const m = MATERIALS[matId];
+        return `
+          <div class="py-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-sm text-[#212121]">${m.label}</div>
+              <div class="text-xs text-[#757575]">${rule.summary}</div>
+            </div>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full ${rule.curbside ? 'bg-[#E8F5E9] text-[#2D5A27]' : 'bg-orange-100 text-[#E65100]'}">
+              ${rule.curbside ? '✅ Curbside OK' : '📍 Drop-Off Only'}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderNewsCards() {
+      const articles = NEWS_BY_CITY[state.city] || NEWS_BY_CITY['city-a'];
+      const list = document.getElementById('news-cards-list');
+      list.innerHTML = articles.map(a => {
+        const saved = state.bookmarkedNews.includes(a.id);
+        return `
+          <article class="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm flex flex-col justify-between gap-3">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#E8F5E9] text-[#2D5A27]">${a.tag}</span>
+                <button data-bm-news="${a.id}" class="text-xs font-semibold ${saved ? 'text-[#FFB300]' : 'text-[#757575] hover:text-[#212121]'}">${saved ? '★ Saved' : '☆ Save'}</button>
+              </div>
+              <h3 class="font-bold text-base text-[#212121] leading-snug">${a.title}</h3>
+              <p class="text-xs text-[#757575]">${a.source} • ${a.date}</p>
+              <p class="text-xs sm:text-sm text-[#212121]/85">${a.teaser}</p>
+            </div>
+            <button data-read-news="${a.id}" class="self-start text-xs font-bold text-[#2D5A27] hover:underline">Read Full Article &rarr;</button>
+          </article>
+        `;
+      }).join('');
+
+      list.querySelectorAll('[data-bm-news]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.bmNews;
+          if (state.bookmarkedNews.includes(id)) state.bookmarkedNews = state.bookmarkedNews.filter(x => x !== id);
+          else state.bookmarkedNews.push(id);
+          saveState();
+          renderNewsCards();
+        });
+      });
+
+      list.querySelectorAll('[data-read-news]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const a = articles.find(x => x.id === btn.dataset.readNews);
+          if (!a) return;
+          openDetailModal(a.title, `
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs text-[#757575]">${a.source} • ${a.date}</span>
+                <input id="article-search-in" type="text" placeholder="Search in article..." class="px-2.5 py-1 text-xs rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#4CAF50]" />
+              </div>
+              <p id="article-body-p" class="leading-relaxed">${a.body}</p>
+            </div>
+          `);
+          const inp = document.getElementById('article-search-in');
+          if (inp) {
+            inp.addEventListener('input', () => {
+              const term = inp.value.trim();
+              const p = document.getElementById('article-body-p');
+              if (!term) { p.textContent = a.body; return; }
+              const safe = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+              p.innerHTML = a.body.replace(new RegExp(`(${safe})`, 'gi'), '<mark class="article-hit">$1</mark>');
+            });
+          }
+        });
+      });
+    }
+
+    /* =========================================================================
+       MODALS, TOUR & INIT
+       ========================================================================= */
+
+    function openDetailModal(title, bodyHtml, footerHtml = '') {
+      document.getElementById('detail-modal-title').textContent = title;
+      document.getElementById('detail-modal-body').innerHTML = bodyHtml;
+      document.getElementById('detail-modal-footer').innerHTML = footerHtml || `<button data-close-modal="modal-detail" class="px-4 py-2 rounded-lg bg-[#2D5A27] text-white text-xs font-bold">Close</button>`;
+      document.getElementById('modal-detail').classList.remove('hidden');
+      document.querySelectorAll('[data-close-modal="modal-detail"]').forEach(b => {
+        b.onclick = () => document.getElementById('modal-detail').classList.add('hidden');
+      });
+    }
+
+    function openCityModal() {
+      const box = document.getElementById('city-options-list');
+      box.innerHTML = Object.values(CITIES).map(c => `
+        <button data-pick-city="${c.id}" class="w-full text-left p-3 rounded-xl border transition ${
+          state.city === c.id ? 'border-[#2D5A27] bg-[#E8F5E9]' : 'border-gray-200 hover:border-[#4CAF50]'
+        }">
+          <div class="font-bold text-sm text-[#212121]">${c.name}</div>
+          <div class="text-xs text-[#757575]">${c.desc}</div>
+        </button>
+      `).join('');
+      box.querySelectorAll('[data-pick-city]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.city = btn.dataset.pickCity;
+          saveState();
+          document.getElementById('modal-city').classList.add('hidden');
+          updateHeaderAndBanner();
+          renderInspectionResult();
+          if (state.activeView === 'resources') renderResourcesView();
+          if (state.activeView === 'impact') renderImpactView();
+          if (state.activeView === 'batches') renderBatchesView();
+          showToast(`Switched rules to ${CITIES[state.city].name}`);
+        });
+      });
+      document.getElementById('modal-city').classList.remove('hidden');
+    }
+
+    function openManualModal() {
+      const grid = document.getElementById('manual-material-grid');
+      grid.innerHTML = Object.values(MATERIALS).map(m => `
+        <button data-manual-mat="${m.id}" class="p-3 rounded-xl border border-gray-200 hover:border-[#4CAF50] hover:bg-[#E8F5E9]/40 text-left transition">
+          <div class="font-bold text-xs text-[#212121]">${m.label}</div>
+          <div class="text-[11px] text-[#757575]">Manual override</div>
+        </button>
+      `).join('');
+      grid.querySelectorAll('[data-manual-mat]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const matId = btn.dataset.manualMat;
+          document.getElementById('modal-manual').classList.add('hidden');
+          runSimulatedInference({
+            name: MATERIALS[matId].label, material: matId, subLabel: 'Manually Selected',
+            confidence: 95, tags: matId === 'EWASTE' ? ['e_waste_hazard'] : [], lux: 200
+          });
+        });
+      });
+      document.getElementById('modal-manual').classList.remove('hidden');
+    }
+
+    function renderTourStep() {
+      const step = TOUR_STEPS[tourIndex];
+      document.getElementById('tour-step-badge').textContent = `Step ${tourIndex + 1} of ${TOUR_STEPS.length}`;
+      document.getElementById('tour-content').innerHTML = `
+        <h3 class="text-lg font-extrabold text-[#212121]">${step.title}</h3>
+        <p class="text-sm text-[#757575] leading-relaxed">${step.body}</p>
+      `;
+      document.getElementById('btn-tour-prev').classList.toggle('invisible', tourIndex === 0);
+      document.getElementById('btn-tour-next').textContent = tourIndex === TOUR_STEPS.length - 1 ? "Let's Start!" : 'Next →';
+    }
+
+    function initApp() {
+      applyTheme();
+
+      document.querySelectorAll('[data-nav]').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.nav)));
+      document.querySelectorAll('.period-btn').forEach(btn => btn.addEventListener('click', () => { state.impactPeriod = btn.dataset.period; renderImpactView(); }));
+      document.querySelectorAll('.res-subtab').forEach(btn => btn.addEventListener('click', () => { state.activeResTab = btn.dataset.resTab; renderResourcesView(); }));
+      document.querySelectorAll('[data-close-modal]').forEach(btn => btn.addEventListener('click', () => document.getElementById(btn.dataset.closeModal).classList.add('hidden')));
+
+      document.getElementById('open-city-btn').addEventListener('click', openCityModal);
+      document.getElementById('btn-toggle-theme').addEventListener('click', () => {
+        state.darkMode = !state.darkMode;
+        saveState();
+        applyTheme();
+        if (state.activeView === 'batches') renderBatchesView();
+        if (state.activeView === 'impact') renderImpactView();
+      });
+      document.getElementById('btn-open-tour').addEventListener('click', () => {
+        tourIndex = 0;
+        renderTourStep();
+        document.getElementById('modal-tour').classList.remove('hidden');
+      });
+      document.getElementById('btn-tour-prev').addEventListener('click', () => { if (tourIndex > 0) { tourIndex--; renderTourStep(); } });
+      document.getElementById('btn-tour-next').addEventListener('click', () => {
+        if (tourIndex < TOUR_STEPS.length - 1) { tourIndex++; renderTourStep(); }
+        else { document.getElementById('modal-tour').classList.add('hidden'); }
+      });
+
+      document.getElementById('btn-map-postal').addEventListener('click', () => {
+        const val = (document.getElementById('postal-code-input').value || '').trim();
+        if (!val) return showToast('Enter a postal code first', 'warning');
+        const sum = val.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+        const mapped = ['city-a', 'city-b', 'city-c'][sum % 3];
+        state.city = mapped;
+        saveState();
+        document.getElementById('modal-city').classList.add('hidden');
+        updateHeaderAndBanner();
+        renderInspectionResult();
+        showToast(`Mapped postal code ${val} to ${CITIES[mapped].name}`);
+      });
+
+      document.getElementById('banner-view-report-btn').addEventListener('click', () => {
+        if (state.activeBatchId) state.selectedBatchId = state.activeBatchId;
+        switchView('batches');
+      });
+      document.getElementById('banner-exit-batch-btn').addEventListener('click', () => {
+        state.activeBatchId = null;
+        saveState();
+        updateHeaderAndBanner();
+        showToast('Exited batch mode', 'info');
+      });
+
+      document.getElementById('btn-start-camera').addEventListener('click', startCamera);
+      document.getElementById('btn-toggle-flash').addEventListener('click', toggleFlash);
+      document.getElementById('btn-toggle-autoscan').addEventListener('click', toggleAutoScan);
+      document.getElementById('btn-capture-frame').addEventListener('click', () => {
+        const video = document.getElementById('camera-video');
+        if (video.readyState >= 2) analyzeImageCanvas(video);
+      });
+      document.getElementById('photo-upload-input').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => analyzeImageCanvas(img);
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-manual-override').addEventListener('click', openManualModal);
+      document.getElementById('res-readiness-badge').addEventListener('click', () => { state.activeResTab = 'rules'; switchView('resources'); });
+      document.getElementById('btn-save-history').addEventListener('click', () => saveCurrentInspection(false));
+      document.getElementById('btn-add-to-batch').addEventListener('click', () => saveCurrentInspection(true));
+      document.getElementById('btn-find-dropoff-inline').addEventListener('click', () => {
+        state.ngoFilter = currentInspection.material === 'TEXTILE' ? 'Textiles' : currentInspection.material === 'EWASTE' ? 'E-Waste' : 'Recyclables';
+        state.activeResTab = 'ngos';
+        switchView('resources');
+      });
+      document.getElementById('btn-retake-scan').addEventListener('click', () => {
+        const next = SAMPLE_ITEMS[Math.floor(Math.random() * SAMPLE_ITEMS.length)];
+        runSimulatedInference(next);
+      });
+
+      document.getElementById('btn-swap-scenarios').addEventListener('click', () => { state.scenariosSwapped = !state.scenariosSwapped; renderInspectionResult(); });
+      document.getElementById('btn-commit-clean').addEventListener('click', () => {
+        currentInspection.committedClean = currentInspection.committedClean === true ? null : true;
+        renderInspectionResult();
+        if (currentInspection.committedClean) showToast('Marked: Committed to cleaning this item!');
+      });
+      document.getElementById('btn-skip-clean').addEventListener('click', () => { currentInspection.committedClean = false; renderInspectionResult(); });
+
+      document.getElementById('btn-print-batch').addEventListener('click', () => window.print());
+      document.getElementById('btn-open-new-batch').addEventListener('click', () => document.getElementById('modal-new-batch').classList.remove('hidden'));
+      document.getElementById('new-batch-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const type = document.getElementById('batch-type-input').value;
+        const name = document.getElementById('batch-name-input').value.trim() || 'Untitled Batch';
+        const target = Math.max(5, Math.min(200, Number(document.getElementById('batch-target-input').value) || 50));
+        const code = type === 'School Project' ? 'RCLM-' + Math.random().toString(36).substring(2, 8).toUpperCase() : '';
+        const newBatch = { id: 'batch-' + Date.now(), name, type, targetCount: target, baselineRate: 25, projectCode: code, createdAt: Date.now(), items: [], checkedActions: [] };
+        state.batches.unshift(newBatch);
+        state.selectedBatchId = newBatch.id;
+        state.activeBatchId = newBatch.id;
+        saveState();
+        document.getElementById('modal-new-batch').classList.add('hidden');
+        document.getElementById('batch-name-input').value = '';
+        updateHeaderAndBanner();
+        showToast(code ? `Created class project! Code: ${code}` : `Started batch "${name}"`);
+        switchView('inspect');
+      });
+
+      document.getElementById('btn-inspect-into-batch').addEventListener('click', () => {
+        state.activeBatchId = state.selectedBatchId;
+        saveState();
+        updateHeaderAndBanner();
+        switchView('inspect');
+      });
+
+      document.getElementById('btn-mark-all-actions').addEventListener('click', () => {
+        const batch = state.batches.find(b => b.id === state.selectedBatchId);
+        if (batch) { batch.checkedActions = [0, 1, 2]; saveState(); renderBatchesView(); showToast('All batch action items marked done'); }
+      });
+
+      document.getElementById('btn-copy-batch-summary').addEventListener('click', () => {
+        const b = state.batches.find(x => x.id === state.selectedBatchId);
+        if (!b) return;
+        const contam = b.items.filter(i => (i.tags || []).length > 0).length;
+        const rate = b.items.length ? Math.round((contam / b.items.length) * 100) : 0;
+        const txt = `RECLAIM AI Batch Report: ${b.name} (${b.type})\nItems Inspected: ${b.items.length}/${b.targetCount}\nContamination Rate: ${rate}% (${contam} contaminated)\nBaseline Comparison: ${rate - b.baselineRate >= 0 ? '+' : ''}${rate - b.baselineRate} pts vs ${b.baselineRate}%`;
+        copyTextToClipboard(txt, 'Batch summary copied to clipboard');
+      });
+
+      document.getElementById('btn-export-batch-csv').addEventListener('click', () => {
+        const b = state.batches.find(x => x.id === state.selectedBatchId);
+        if (!b) return;
+        const rows = [['Batch', 'Material', 'Cleanliness %', 'Tags', 'Timestamp']];
+        b.items.forEach(i => rows.push([b.name, MATERIALS[i.material]?.label || i.material, i.cleanliness, (i.tags || []).join('; '), new Date(i.timestamp).toISOString()]));
+        downloadCSV(`${b.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`, rows);
+      });
+
+      document.getElementById('btn-backup-json').addEventListener('click', () => {
+        downloadFile('reclaim-ai-backup.json', JSON.stringify(state, null, 2), 'application/json');
+      });
+
+      document.getElementById('restore-json-input').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!parsed || !Array.isArray(parsed.batches)) throw new Error('Invalid');
+            state = { ...createInitialState(), ...parsed };
+            saveState();
+            applyTheme();
+            updateHeaderAndBanner();
+            renderImpactView();
+            showToast('Workspace backup restored');
+          } catch (err) {
+            showToast('Invalid backup JSON file', 'error');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-export-history-csv').addEventListener('click', () => {
+        const rows = [['Inspection ID', 'Material', 'Cleanliness %', 'Confidence %', 'Tags', 'City', 'Timestamp']];
+        state.history.forEach(h => rows.push([h.id, MATERIALS[h.material]?.label || h.material, h.cleanliness, h.confidence || 80, (h.tags || []).join('; '), h.city || state.city, new Date(h.timestamp).toISOString()]));
+        downloadCSV('reclaim-ai-history.csv', rows);
+      });
+
+      document.getElementById('btn-clear-history').addEventListener('click', () => {
+        openDetailModal(
+          'Delete All Local History?',
+          '<p class="text-sm text-[#212121]">This clears all saved inspection records from your device browser storage. Your batches will remain intact.</p>',
+          `<button data-close-modal="modal-detail" class="px-3.5 py-2 rounded-lg bg-gray-200 text-xs font-semibold text-[#212121]">Cancel</button>
+           <button id="confirm-clear-hist" class="px-3.5 py-2 rounded-lg bg-[#E53935] text-white text-xs font-bold">Delete All</button>`
+        );
+        document.getElementById('confirm-clear-hist').onclick = () => {
+          state.history = [];
+          saveState();
+          document.getElementById('modal-detail').classList.add('hidden');
+          renderImpactView();
+          showToast('Local history cleared', 'info');
+        };
+      });
+
+      document.getElementById('ngo-search-input').addEventListener('input', renderNgoCards);
+      document.getElementById('btn-share-rules').addEventListener('click', () => {
+        const city = CITIES[state.city];
+        const lines = [`RECLAIM AI — ${city.name} Recycling Rules:`];
+        Object.entries(city.rules).forEach(([k, r]) => lines.push(`- ${MATERIALS[k].label}: ${r.summary}`));
+        copyTextToClipboard(lines.join('\n'), 'City guidelines copied to clipboard');
+      });
+
+      renderQuickSamples();
+      updateHeaderAndBanner();
+      document.getElementById('sample-svg-holder').innerHTML = renderItemSVG('PET');
+      document.getElementById('viewfinder-caption').textContent = 'Dirty PET Bottle (Sample Loaded)';
+      switchView(state.activeView || 'inspect');
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>

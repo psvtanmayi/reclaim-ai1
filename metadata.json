@@ -1,0 +1,6 @@
+{
+  "name": "RECLAIM AI",
+  "description": "Recycling quality intelligence system that inspects waste cleanliness, detects contamination, applies local municipal rules, tracks batches, and delivers corrective guidance.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
