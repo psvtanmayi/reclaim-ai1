@@ -53,7 +53,7 @@ export function evaluateReadiness(
   text: string;
   message: string;
 } {
-  const city = CITIES[cityId] || CITIES["city-a"];
+  const city = CITIES[cityId] || CITIES.bengaluru;
   const rule = city.rules[materialId] || city.rules.PET;
   const hasCap = tags.includes("non_recyclable_attachments");
 
@@ -216,7 +216,7 @@ export function createInitialState(): AppState {
   ];
 
   return {
-    city: "city-a",
+    city: "bengaluru",
     darkMode: false,
     activeView: "inspect",
     activeResTab: "ngos",
@@ -225,9 +225,16 @@ export function createInitialState(): AppState {
     activeBatchId: null,
     selectedBatchId: "batch-demo-1",
     ngoFilter: "All",
-    savedNgos: ["ngo-a1"],
+    savedNgos: ["blr-hasiru-dala"],
+    customNgos: {
+      bengaluru: [],
+      "san-francisco": [],
+      tokyo: [],
+      london: [],
+      seoul: [],
+    },
     bookmarkedNews: [],
-    completedGuidanceCount: 6,
+    completedGuidanceCount: 0,
     batches: [
       {
         id: "batch-demo-1",
@@ -255,8 +262,9 @@ export function createInitialState(): AppState {
     history: seedItems.slice(0, 6).map((item, idx) => ({
       ...item,
       id: `hist-seed-${idx}`,
-      city: "city-a" as CityId,
+      city: "bengaluru" as CityId,
     })),
+    liveCityLookup: null,
   };
 }
 
@@ -279,16 +287,62 @@ export function createDefaultInspection(): CurrentInspection {
   };
 }
 
+export function migrateCityId(raw: string | undefined): CityId {
+  if (
+    raw === "bengaluru" ||
+    raw === "san-francisco" ||
+    raw === "tokyo" ||
+    raw === "london" ||
+    raw === "seoul"
+  ) {
+    return raw;
+  }
+  if (raw === "city-b") return "san-francisco";
+  if (raw === "city-c") return "tokyo";
+  return "bengaluru";
+}
+
 export function loadState(): AppState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as Partial<AppState>;
+      const parsed = JSON.parse(raw) as Partial<AppState> & {
+        customNgos?: Record<string, AppState["customNgos"]["bengaluru"]>;
+      };
+      const fallback = createInitialState();
+      const rawCustom: Record<string, AppState["customNgos"]["bengaluru"]> =
+        parsed.customNgos || {};
       return {
-        ...createInitialState(),
+        ...fallback,
         ...parsed,
-        batches: Array.isArray(parsed.batches) ? parsed.batches : createInitialState().batches,
-        history: Array.isArray(parsed.history) ? parsed.history : createInitialState().history,
+        city: migrateCityId(parsed.city as string | undefined),
+        customNgos: {
+          bengaluru: Array.isArray(rawCustom.bengaluru)
+            ? rawCustom.bengaluru
+            : Array.isArray(rawCustom["city-a"])
+            ? rawCustom["city-a"]
+            : [],
+          "san-francisco": Array.isArray(rawCustom["san-francisco"])
+            ? rawCustom["san-francisco"]
+            : Array.isArray(rawCustom["city-b"])
+            ? rawCustom["city-b"]
+            : [],
+          tokyo: Array.isArray(rawCustom.tokyo)
+            ? rawCustom.tokyo
+            : Array.isArray(rawCustom["city-c"])
+            ? rawCustom["city-c"]
+            : [],
+          london: Array.isArray(rawCustom.london) ? rawCustom.london : [],
+          seoul: Array.isArray(rawCustom.seoul) ? rawCustom.seoul : [],
+        },
+        batches: Array.isArray(parsed.batches) ? parsed.batches : fallback.batches,
+        history: Array.isArray(parsed.history)
+          ? parsed.history.map((h) => ({
+              ...h,
+              city: migrateCityId(h.city as string | undefined),
+            }))
+          : fallback.history,
+        liveCityLookup: parsed.liveCityLookup || null,
       };
     }
   } catch {

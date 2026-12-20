@@ -16,12 +16,19 @@ import {
   Car,
   Download,
   Droplets,
+  ExternalLink,
   HardDriveDownload,
   HardDriveUpload,
   Lightbulb,
   Trash2,
 } from "lucide-react";
-import { CITIES, CONTAMINATION_TAGS, MATERIALS } from "../data/reclaimData";
+import {
+  CITIES,
+  CONTAMINATION_TAGS,
+  DATA_SOURCES,
+  EPA_FACTORS,
+  MATERIALS,
+} from "../data/reclaimData";
 import type { CityId, ImpactPeriod, InspectionRecord } from "../types";
 import { downloadCSV } from "../utils/reclaimEngine";
 
@@ -67,7 +74,7 @@ export function ImpactView({
   const cleanItems = items.filter((i) => i.cleanliness >= 70);
   const dirtyItems = total - cleanItems.length;
   const rate = total > 0 ? Math.round((dirtyItems / total) * 100) : 0;
-  const cityAvg = (CITIES[cityId] || CITIES["city-a"]).avgContam;
+  const cityAvg = (CITIES[cityId] || CITIES.bengaluru).avgContam;
   const diff = rate - cityAvg;
 
   let kg = 0;
@@ -89,10 +96,9 @@ export function ImpactView({
     }
   });
 
-  const totalPoints = history.length + completedGuidanceCount * 5;
   const badges = [
     { name: "Waste Watcher", req: "5+ inspections", unlocked: history.length >= 5 },
-    { name: "Rinse Master", req: "5+ steps completed", unlocked: completedGuidanceCount >= 5 },
+    { name: "Rinse Master", req: "5+ prep steps", unlocked: completedGuidanceCount >= 5 },
     {
       name: "Stream Improver",
       req: `Rate <= ${cityAvg}%`,
@@ -104,6 +110,7 @@ export function ImpactView({
       unlocked: history.some((h) => h.material === "EWASTE"),
     },
   ];
+  const unlockedCount = badges.filter((b) => b.unlocked).length;
 
   const trendData = [
     { week: "Week 1", rate: 38 },
@@ -218,12 +225,12 @@ export function ImpactView({
         </div>
 
         <div className="bg-white dark:bg-[#161F17] rounded-2xl border border-[#DCE3DD] dark:border-[#263529] p-4">
-          <div className="text-xs text-[#5C665E] dark:text-[#96A698]">Guidance completed</div>
+          <div className="text-xs text-[#5C665E] dark:text-[#96A698]">Prep steps done</div>
           <div className="text-3xl font-display font-bold font-mono tabular-nums text-[#1D4ED8] dark:text-[#60A5FA] mt-1">
             {completedGuidanceCount}
           </div>
-          <div className="text-xs text-[#5C665E] dark:text-[#96A698] mt-1 tabular-nums">
-            {totalPoints} total points
+          <div className="text-xs text-[#5C665E] dark:text-[#96A698] mt-1">
+            Items rinsed, separated, or routed
           </div>
         </div>
       </div>
@@ -235,7 +242,7 @@ export function ImpactView({
             <Award className="w-4 h-4 text-amber-500" /> Milestones
           </h2>
           <span className="text-xs font-mono tabular-nums text-[#5C665E] dark:text-[#96A698]">
-            {totalPoints} pts
+            {unlockedCount}/{badges.length} unlocked
           </span>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -356,9 +363,9 @@ export function ImpactView({
           </div>
           <div>
             <div className="font-semibold text-sm text-[#141A15] dark:text-[#EDF2EE] tabular-nums">
-              {Math.round(co2 * 53)} hours LED lighting
+              {Math.round(co2 * EPA_FACTORS.ledHoursPerKgCo2)} hours 10W LED
             </div>
-            <div className="text-xs text-[#5C665E] dark:text-[#96A698]">Energy saved</div>
+            <div className="text-xs text-[#5C665E] dark:text-[#96A698]">EPA grid avg (0.689 kg/kWh)</div>
           </div>
         </div>
         <div className="bg-white dark:bg-[#161F17] rounded-2xl border border-[#DCE3DD] dark:border-[#263529] p-4 flex items-center gap-3">
@@ -378,10 +385,32 @@ export function ImpactView({
           </div>
           <div>
             <div className="font-semibold text-sm text-[#141A15] dark:text-[#EDF2EE] tabular-nums">
-              {(co2 * 4.1).toFixed(1)} km not driven
+              {(co2 * EPA_FACTORS.kmDrivenPerKgCo2).toFixed(1)} km not driven
             </div>
-            <div className="text-xs text-[#5C665E] dark:text-[#96A698]">Tailpipe CO₂e equivalent</div>
+            <div className="text-xs text-[#5C665E] dark:text-[#96A698]">EPA passenger car CO₂e</div>
           </div>
+        </div>
+      </div>
+
+      {/* Transparent Environmental Data Sources */}
+      <div className="bg-white dark:bg-[#161F17] rounded-2xl border border-[#DCE3DD] dark:border-[#263529] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="font-semibold text-[#5C665E] dark:text-[#96A698]">
+          Stats &amp; equivalency sources:
+        </span>
+        <div className="flex flex-wrap gap-2">
+          {DATA_SOURCES.map((src) => (
+            <a
+              key={src.url}
+              href={src.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#DCE3DD] dark:border-[#263529] hover:border-[#2D5A27] text-[11px] font-medium text-[#2D5A27] dark:text-[#86EFAC] bg-[#F7FAF7] dark:bg-[#121A14]"
+              title={src.detail}
+            >
+              <ExternalLink className="w-3 h-3 shrink-0" />
+              <span>{src.label}</span>
+            </a>
+          ))}
         </div>
       </div>
 
@@ -393,7 +422,7 @@ export function ImpactView({
               Inspection history
             </h2>
             <p className="text-xs text-[#5C665E] dark:text-[#96A698]">
-              Stored locally in your browser · tap a row for details
+              Synced to your Google account (or saved locally in guest mode) · tap a row for details
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

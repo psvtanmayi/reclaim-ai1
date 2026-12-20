@@ -16,7 +16,20 @@ export type ContaminationTagId =
   | "e_waste_hazard"
   | "composite_material";
 
-export type CityId = "city-a" | "city-b" | "city-c";
+export type CityId = "bengaluru" | "san-francisco" | "tokyo" | "london" | "seoul";
+
+export interface LiveCitySource {
+  url: string;
+  title?: string;
+}
+
+export interface LiveCityLookup {
+  query: string;
+  cityLabel: string;
+  markdown: string;
+  sources: LiveCitySource[];
+  fetchedAt: number;
+}
 
 export type ViewName = "inspect" | "batches" | "impact" | "resources";
 export type ResourceSubTab = "ngos" | "rules" | "news";
@@ -56,12 +69,18 @@ export interface CityMaterialRule {
   summary: string;
 }
 
+export interface CitySourceLink {
+  label: string;
+  url: string;
+}
+
 export interface CityDef {
   id: CityId;
   name: string;
   short: string;
   avgContam: number;
   desc: string;
+  officialSources: CitySourceLink[];
   rules: Record<MaterialId, CityMaterialRule>;
 }
 
@@ -131,6 +150,30 @@ export interface NgoItem {
   address: string;
   phone: string;
   accepts: string;
+  cityName?: string;
+  website?: string;
+  isCustom?: boolean;
+}
+
+export interface BagAuditItem {
+  id: string;
+  material: MaterialId;
+  subLabel: string;
+  confidence: number;
+  tags: ContaminationTagId[];
+  observation: string;
+  fixSeconds: number;
+  fixed: boolean;
+}
+
+export interface BagAuditResult {
+  items: BagAuditItem[];
+  dominoSummary: string;
+  rescueSummary: string;
+  inferenceMs: number;
+  lux: number;
+  previewUrl: string | null;
+  source: "sample-bag" | "gemini-vision-bag";
 }
 
 export interface NewsArticle {
@@ -171,8 +214,10 @@ export interface AppState {
   selectedBatchId: string;
   ngoFilter: string;
   savedNgos: string[];
+  customNgos: Record<CityId, NgoItem[]>;
   bookmarkedNews: string[];
   completedGuidanceCount: number;
   batches: BatchItem[];
   history: InspectionRecord[];
+  liveCityLookup: LiveCityLookup | null;
 }

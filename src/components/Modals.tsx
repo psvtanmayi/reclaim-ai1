@@ -1,13 +1,12 @@
 import React, { useState } from "react";
-import { X } from "lucide-react";
+import { Globe, Loader2, MapPin, Search, X } from "lucide-react";
 import {
   CITIES,
-  JUDGE_QA,
   MATERIALS,
-  PITCH_SCRIPT_SECTIONS,
+  NGOS_BY_CITY,
   TOUR_STEPS,
 } from "../data/reclaimData";
-import type { BatchItem, CityId, MaterialId, NewsArticle } from "../types";
+import type { BatchItem, CityId, MaterialId, NewsArticle, NgoItem } from "../types";
 
 export function ModalShell({
   title,
@@ -60,40 +59,161 @@ export function ModalShell({
   );
 }
 
+export function matchPresetCity(input: string): CityId | null {
+  const q = input.trim().toLowerCase();
+  if (!q) return null;
+  if (
+    q.includes("bengaluru") ||
+    q.includes("bangalore") ||
+    q.includes("blr") ||
+    q.includes("indiranagar") ||
+    q.includes("koramangala") ||
+    q.includes("whitefield") ||
+    q.includes("jayanagar") ||
+    q.includes("btm") ||
+    q.includes("peenya") ||
+    /^560\d{3}$/.test(q)
+  ) {
+    return "bengaluru";
+  }
+  if (
+    q.includes("san francisco") ||
+    q === "sf" ||
+    q.includes("bay area") ||
+    q.includes("recology") ||
+    /^941\d{2}$/.test(q)
+  ) {
+    return "san-francisco";
+  }
+  if (
+    q.includes("tokyo") ||
+    q.includes("東京") ||
+    q.includes("shinjuku") ||
+    q.includes("shibuya") ||
+    q.includes("nerima") ||
+    q.includes("ginza") ||
+    /^1[0-9]{2}-?[0-9]{4}$/.test(q)
+  ) {
+    return "tokyo";
+  }
+  if (
+    q.includes("london") ||
+    q.includes("islington") ||
+    q.includes("camden") ||
+    q.includes("hackney") ||
+    q.includes("enfield") ||
+    q.includes("kensington") ||
+    /^(n|e|w|s|sw|se|nw|ec|wc)[0-9]{1,2}\b/i.test(q)
+  ) {
+    return "london";
+  }
+  if (
+    q.includes("seoul") ||
+    q.includes("서울") ||
+    q.includes("korea") ||
+    q.includes("gangnam") ||
+    q.includes("mapo") ||
+    q.includes("hongdae") ||
+    q.includes("itaewon") ||
+    q.includes("jongno") ||
+    q.includes("yeongdeungpo")
+  ) {
+    return "seoul";
+  }
+  return null;
+}
+
 export function CityModal({
   currentCity,
+  activeLiveCityLabel,
   onSelectCity,
+  onLiveSearch,
   onClose,
   onNotify,
 }: {
   currentCity: CityId;
+  activeLiveCityLabel: string | null;
   onSelectCity: (city: CityId) => void;
+  onLiveSearch: (query: string) => Promise<boolean>;
   onClose: () => void;
   onNotify: (msg: string, type?: "success" | "warning" | "error" | "info") => void;
 }) {
-  const [postal, setPostal] = useState("");
+  const [query, setQuery] = useState("");
+  const [searching, setSearching] = useState(false);
 
-  const mapPostal = () => {
-    const val = postal.trim();
+  const handleSearch = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const val = query.trim();
     if (!val) {
-      onNotify("Enter a postal code first", "warning");
+      onNotify("Enter a city name or postal code", "warning");
       return;
     }
-    const sum = val.split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-    const mapped: CityId = (["city-a", "city-b", "city-c"] as CityId[])[sum % 3];
-    onSelectCity(mapped);
-    onNotify(`Mapped ${val} to ${CITIES[mapped].name}`);
+    const preset = matchPresetCity(val);
+    if (preset) {
+      onSelectCity(preset);
+      return;
+    }
+    setSearching(true);
+    const ok = await onLiveSearch(val);
+    setSearching(false);
+    if (ok) {
+      onClose();
+    }
   };
 
   return (
-    <ModalShell title="Select municipal rules region" onClose={onClose}>
+    <ModalShell title="Choose city & local recycling centers" maxWidth="max-w-lg" onClose={onClose}>
       <div className="space-y-4">
         <p className="text-xs text-[#5C665E] dark:text-[#96A698]">
-          Changes readiness checks, corrective guidance steps, local drop-offs, and waste news live.
+          Select a city with verified drop-offs and municipal sorting rules — or search any city or postal code worldwide for live local centers.
         </p>
-        <div className="space-y-2">
+
+        {/* Live Search Form */}
+        <form onSubmit={handleSearch} className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-[#5C665E] absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="City or PIN/ZIP (e.g., 560038, Mumbai, Berlin, NYC)"
+              className="w-full pl-9 pr-3 py-2.5 text-xs rounded-xl border border-[#DCE3DD] dark:border-[#263529] bg-white dark:bg-[#121A14] text-[#141A15] dark:text-[#EDF2EE] focus:outline-none focus:ring-2 focus:ring-[#2D5A27]"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={searching}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold rounded-xl bg-[#2D5A27] hover:bg-[#1F421B] text-white whitespace-nowrap disabled:opacity-60"
+          >
+            {searching ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                Searching...
+              </>
+            ) : (
+              <>
+                <Globe className="w-3.5 h-3.5" />
+                Search city
+              </>
+            )}
+          </button>
+        </form>
+
+        {activeLiveCityLabel && (
+          <div className="px-3 py-2 rounded-xl bg-[#E8F3E8] dark:bg-[#1E3321] text-xs text-[#1F421B] dark:text-[#C8E6C9] flex items-center justify-between gap-2">
+            <span className="font-medium">
+              Live search active: <strong>{activeLiveCityLabel}</strong>
+            </span>
+          </div>
+        )}
+
+        <div className="space-y-2.5">
           {Object.values(CITIES).map((city) => {
-            const active = city.id === currentCity;
+            const active = city.id === currentCity && !activeLiveCityLabel;
+            const centerNames = (NGOS_BY_CITY[city.id] || [])
+              .slice(0, 3)
+              .map((n) => n.name)
+              .join(" · ");
             return (
               <button
                 key={city.id}
@@ -105,31 +225,24 @@ export function CityModal({
                     : "border-[#DCE3DD] dark:border-[#263529] hover:border-[#2D5A27]"
                 }`}
               >
-                <div className="font-semibold text-sm text-[#141A15] dark:text-[#EDF2EE]">
-                  {city.name}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="font-semibold text-sm text-[#141A15] dark:text-[#EDF2EE] flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-[#2D5A27] dark:text-[#86EFAC]" />
+                    {city.name}
+                  </div>
+                  <span className="text-[11px] font-mono tabular-nums text-[#5C665E] dark:text-[#96A698]">
+                    {NGOS_BY_CITY[city.id]?.length || 0} verified hubs
+                  </span>
                 </div>
-                <div className="text-xs text-[#5C665E] dark:text-[#96A698] mt-0.5">
+                <div className="text-xs text-[#5C665E] dark:text-[#96A698] mt-1">
                   {city.desc}
+                </div>
+                <div className="text-[11px] font-medium text-[#2D5A27] dark:text-[#86EFAC] mt-1.5 truncate">
+                  {centerNames}
                 </div>
               </button>
             );
           })}
-        </div>
-        <div className="pt-3 border-t border-[#E5EAE6] dark:border-[#263529] flex items-center gap-2">
-          <input
-            type="text"
-            value={postal}
-            onChange={(e) => setPostal(e.target.value)}
-            placeholder="Or enter postal code (e.g. 560001)"
-            className="flex-1 px-3 py-2 text-xs rounded-lg border border-[#DCE3DD] dark:border-[#263529] bg-white dark:bg-[#121A14] text-[#141A15] dark:text-[#EDF2EE] focus:outline-none focus:ring-2 focus:ring-[#2D5A27]"
-          />
-          <button
-            type="button"
-            onClick={mapPostal}
-            className="px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#E8F3E8] dark:bg-[#1E3321] text-[#1F421B] dark:text-[#C8E6C9] hover:bg-[#D4E8D4] whitespace-nowrap"
-          >
-            Map city
-          </button>
         </div>
       </div>
     </ModalShell>
@@ -301,70 +414,115 @@ export function TourModal({ onClose }: { onClose: () => void }) {
   );
 }
 
-export function PitchDeckModal({ onClose }: { onClose: () => void }) {
-  const [tab, setTab] = useState<"script" | "qa">("script");
+
+export function AddDropoffModal({
+  onAdd,
+  onClose,
+}: {
+  onAdd: (ngo: NgoItem) => void;
+  onClose: () => void;
+}) {
+  const [name, setName] = useState("");
+  const [address, setAddress] = useState("");
+  const [category, setCategory] = useState("Recyclables");
+  const [hours, setHours] = useState("Mon-Sat 9am-6pm");
+  const [accepts, setAccepts] = useState("");
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || !address.trim()) return;
+    onAdd({
+      id: `custom-ngo-${Date.now()}`,
+      name: name.trim(),
+      address: address.trim(),
+      dist: "Local",
+      categories: [category],
+      hours: hours.trim() || "Check locally",
+      rating: "5.0",
+      reviews: 1,
+      phone: "Local entry",
+      accepts: accepts.trim() || `Accepts sorted ${category.toLowerCase()} items.`,
+      isCustom: true,
+    });
+  };
 
   return (
-    <ModalShell title="Presentation script & judge Q&A" maxWidth="max-w-2xl" onClose={onClose}>
-      <div className="space-y-4">
-        <div className="flex items-center gap-1 p-1 bg-[#F3F8F3] dark:bg-[#121A14] rounded-xl w-fit">
-          <button
-            type="button"
-            onClick={() => setTab("script")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-              tab === "script"
-                ? "bg-[#2D5A27] text-white"
-                : "text-[#5C665E] dark:text-[#96A698]"
-            }`}
-          >
-            3-minute script
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("qa")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-              tab === "qa"
-                ? "bg-[#2D5A27] text-white"
-                : "text-[#5C665E] dark:text-[#96A698]"
-            }`}
-          >
-            Judge Q&amp;A prep
-          </button>
+    <ModalShell title="Add your real local drop-off" onClose={onClose}>
+      <form onSubmit={handleSubmit} className="space-y-3.5">
+        <p className="text-xs text-[#5C665E] dark:text-[#96A698]">
+          Save a real recycling depot, NGO, repair shop, or e-waste bin from your neighborhood.
+        </p>
+        <div>
+          <label className="block text-xs font-medium text-[#5C665E] dark:text-[#96A698] mb-1">
+            Organization / location name
+          </label>
+          <input
+            type="text"
+            required
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="w-full px-3 py-2 rounded-xl border border-[#DCE3DD] dark:border-[#263529] bg-white dark:bg-[#121A14] text-sm"
+          />
         </div>
-
-        {tab === "script" ? (
-          <div className="divide-y divide-[#E5EAE6] dark:divide-[#263529]">
-            {PITCH_SCRIPT_SECTIONS.map((s) => (
-              <div key={s.heading} className="py-3.5 first:pt-1 space-y-1">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-display font-bold text-sm text-[#141A15] dark:text-[#EDF2EE]">
-                    {s.heading}
-                  </h3>
-                  <span className="font-mono text-xs text-[#2D5A27] dark:text-[#86EFAC] tabular-nums shrink-0">
-                    {s.timing}
-                  </span>
-                </div>
-                <p className="text-xs sm:text-sm text-[#2E3830] dark:text-[#C5D1C7] leading-relaxed">
-                  {s.script}
-                </p>
-              </div>
-            ))}
+        <div>
+          <label className="block text-xs font-medium text-[#5C665E] dark:text-[#96A698] mb-1">
+            Street address / neighborhood
+          </label>
+          <input
+            type="text"
+            required
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            className="w-full px-3 py-2 rounded-xl border border-[#DCE3DD] dark:border-[#263529] bg-white dark:bg-[#121A14] text-sm"
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="block text-xs font-medium text-[#5C665E] dark:text-[#96A698] mb-1">
+              Category
+            </label>
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-[#DCE3DD] dark:border-[#263529] bg-white dark:bg-[#121A14] text-sm"
+            >
+              <option value="Recyclables">Recyclables</option>
+              <option value="Textiles">Textiles</option>
+              <option value="E-Waste">E-Waste</option>
+              <option value="Compost">Compost</option>
+              <option value="Repair">Repair</option>
+            </select>
           </div>
-        ) : (
-          <div className="divide-y divide-[#E5EAE6] dark:divide-[#263529]">
-            {JUDGE_QA.map((item) => (
-              <div key={item.q} className="py-3.5 first:pt-1 space-y-1">
-                <h3 className="font-display font-semibold text-sm text-[#141A15] dark:text-[#EDF2EE]">
-                  {item.q}
-                </h3>
-                <p className="text-xs sm:text-sm text-[#5C665E] dark:text-[#96A698] leading-relaxed">
-                  {item.a}
-                </p>
-              </div>
-            ))}
+          <div>
+            <label className="block text-xs font-medium text-[#5C665E] dark:text-[#96A698] mb-1">
+              Hours
+            </label>
+            <input
+              type="text"
+              value={hours}
+              onChange={(e) => setHours(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-[#DCE3DD] dark:border-[#263529] bg-white dark:bg-[#121A14] text-sm"
+            />
           </div>
-        )}
-      </div>
+        </div>
+        <div>
+          <label className="block text-xs font-medium text-[#5C665E] dark:text-[#96A698] mb-1">
+            Accepted items
+          </label>
+          <input
+            type="text"
+            value={accepts}
+            onChange={(e) => setAccepts(e.target.value)}
+            className="w-full px-3 py-2 rounded-xl border border-[#DCE3DD] dark:border-[#263529] bg-white dark:bg-[#121A14] text-sm"
+          />
+        </div>
+        <button
+          type="submit"
+          className="w-full bg-[#2D5A27] hover:bg-[#1F421B] text-white font-semibold text-sm py-2.5 rounded-xl transition-colors"
+        >
+          Save local drop-off
+        </button>
+      </form>
     </ModalShell>
   );
 }

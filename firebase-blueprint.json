@@ -1,0 +1,266 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user preferences, cloud settings, and saved bookmark IDs for RECLAIM AI.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name from Google profile.",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "description": "Private verified email from Google profile (owner-only read).",
+          "maxLength": 254
+        },
+        "city": {
+          "type": "string",
+          "enum": ["bengaluru", "san-francisco", "tokyo", "london", "seoul"],
+          "description": "Selected municipal rules city ID."
+        },
+        "darkMode": {
+          "type": "boolean",
+          "description": "Preferred UI theme mode."
+        },
+        "completedGuidanceCount": {
+          "type": "number",
+          "description": "Total completed corrective guidance actions."
+        },
+        "savedNgos": {
+          "type": "array",
+          "description": "Bounded list (max 100) of saved drop-off center IDs."
+        },
+        "bookmarkedNews": {
+          "type": "array",
+          "description": "Bounded list (max 100) of bookmarked waste news article IDs."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "city",
+        "darkMode",
+        "completedGuidanceCount",
+        "savedNgos",
+        "bookmarkedNews",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Inspection": {
+      "title": "Inspection",
+      "description": "Single waste quality inspection record (metadata only, no base64 images).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "material": {
+          "type": "string",
+          "enum": ["PET", "HDPE", "PAPER_CUP", "ALUMINUM", "GLASS", "COMPOSITE", "TEXTILE", "EWASTE"]
+        },
+        "cleanliness": {
+          "type": "number"
+        },
+        "confidence": {
+          "type": "number"
+        },
+        "tags": {
+          "type": "array",
+          "description": "Bounded list (max 6) of contamination tag IDs."
+        },
+        "city": {
+          "type": "string",
+          "enum": ["bengaluru", "san-francisco", "tokyo", "london", "seoul"]
+        },
+        "committed": {
+          "type": "boolean"
+        },
+        "batchId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "timestampMs": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "material",
+        "cleanliness",
+        "confidence",
+        "tags",
+        "city",
+        "committed",
+        "timestampMs",
+        "createdAt"
+      ]
+    },
+    "Batch": {
+      "title": "Batch",
+      "description": "Recycling quality audit batch metadata (items stored in inspections subcollection referenced by batchId).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "type": {
+          "type": "string",
+          "enum": ["Collection Centre", "School Project", "Individual"]
+        },
+        "targetCount": {
+          "type": "number"
+        },
+        "baselineRate": {
+          "type": "number"
+        },
+        "projectCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "checkedActions": {
+          "type": "array",
+          "description": "Bounded list (max 10) of completed action checklist indexes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "type",
+        "targetCount",
+        "baselineRate",
+        "projectCode",
+        "checkedActions",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomNgo": {
+      "title": "CustomNgo",
+      "description": "User-submitted real local drop-off center saved to their private profile.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "cityId": {
+          "type": "string",
+          "enum": ["bengaluru", "san-francisco", "tokyo", "london", "seoul"]
+        },
+        "cityName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "dist": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "categories": {
+          "type": "array",
+          "description": "Bounded list (max 6) of accepted waste categories."
+        },
+        "hours": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "accepts": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "cityId",
+        "cityName",
+        "name",
+        "address",
+        "dist",
+        "categories",
+        "hours",
+        "accepts",
+        "phone",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private owner-only user profile and cloud preferences."
+    },
+    "/users/{userId}/inspections/{inspectionId}": {
+      "schema": { "$ref": "#/entities/Inspection" },
+      "description": "User's saved waste inspections linked optionally by batchId."
+    },
+    "/users/{userId}/batches/{batchId}": {
+      "schema": { "$ref": "#/entities/Batch" },
+      "description": "User's waste audit batches (shifts, school projects, individual)."
+    },
+    "/users/{userId}/customNgos/{ngoId}": {
+      "schema": { "$ref": "#/entities/CustomNgo" },
+      "description": "User's custom saved local recycling drop-off centers."
+    }
+  }
+}

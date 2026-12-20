@@ -1,0 +1,282 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core zero-trust helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidCity(c) {
+      return c in ['bengaluru', 'san-francisco', 'tokyo', 'london', 'seoul'];
+    }
+
+    function isValidMaterial(m) {
+      return m in ['PET', 'HDPE', 'PAPER_CUP', 'ALUMINUM', 'GLASS', 'COMPOSITE', 'TEXTILE', 'EWASTE'];
+    }
+
+    function isBoundedStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 128));
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'email',
+          'city',
+          'darkMode',
+          'completedGuidanceCount',
+          'savedNgos',
+          'bookmarkedNews',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'city',
+          'darkMode',
+          'completedGuidanceCount',
+          'savedNgos',
+          'bookmarkedNews',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.email is string && data.email.size() <= 254
+        && data.city is string && isValidCity(data.city)
+        && data.darkMode is bool
+        && data.completedGuidanceCount is int && data.completedGuidanceCount >= 0 && data.completedGuidanceCount <= 100000
+        && isBoundedStringList(data.savedNgos, 100)
+        && isBoundedStringList(data.bookmarkedNews, 100)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInspection(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'material',
+          'cleanliness',
+          'confidence',
+          'tags',
+          'city',
+          'committed',
+          'timestampMs',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'material',
+          'cleanliness',
+          'confidence',
+          'tags',
+          'city',
+          'committed',
+          'batchId',
+          'timestampMs',
+          'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.material is string && isValidMaterial(data.material)
+        && data.cleanliness is number && data.cleanliness >= 0 && data.cleanliness <= 100
+        && data.confidence is number && data.confidence >= 0 && data.confidence <= 100
+        && data.tags is list && data.tags.size() <= 6
+        && data.tags.hasOnly(['food_residue', 'liquid', 'non_recyclable_attachments', 'textile_contamination', 'e_waste_hazard', 'composite_material'])
+        && data.city is string && isValidCity(data.city)
+        && data.committed is bool
+        && (!('batchId' in data) || (data.batchId is string && data.batchId.size() <= 128 && data.batchId.matches('^[a-zA-Z0-9_\\-]+$')))
+        && data.timestampMs is number && data.timestampMs > 0
+        && data.createdAt is timestamp;
+    }
+
+    function isValidBatch(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'name',
+          'type',
+          'targetCount',
+          'baselineRate',
+          'projectCode',
+          'checkedActions',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'name',
+          'type',
+          'targetCount',
+          'baselineRate',
+          'projectCode',
+          'checkedActions',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.type in ['Collection Centre', 'School Project', 'Individual']
+        && data.targetCount is number && data.targetCount >= 1 && data.targetCount <= 1000
+        && data.baselineRate is number && data.baselineRate >= 0 && data.baselineRate <= 100
+        && data.projectCode is string && data.projectCode.size() <= 32
+        && data.checkedActions is list && data.checkedActions.size() <= 10
+        && data.checkedActions.hasOnly([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomNgo(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'cityId',
+          'cityName',
+          'name',
+          'address',
+          'dist',
+          'categories',
+          'hours',
+          'accepts',
+          'phone',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'cityId',
+          'cityName',
+          'name',
+          'address',
+          'dist',
+          'categories',
+          'hours',
+          'accepts',
+          'phone',
+          'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.cityId is string && isValidCity(data.cityId)
+        && data.cityName is string && data.cityName.size() >= 1 && data.cityName.size() <= 120
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.address is string && data.address.size() >= 1 && data.address.size() <= 300
+        && data.dist is string && data.dist.size() >= 1 && data.dist.size() <= 64
+        && isBoundedStringList(data.categories, 6)
+        && data.hours is string && data.hours.size() <= 120
+        && data.accepts is string && data.accepts.size() <= 400
+        && data.phone is string && data.phone.size() <= 100
+        && data.createdAt is timestamp;
+    }
+
+    // Private User Profile & Preferences (owner-only read protects email PII)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'city',
+          'darkMode',
+          'completedGuidanceCount',
+          'savedNgos',
+          'bookmarkedNews',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isVerifiedOwner(userId);
+
+      // Saved Inspections subcollection
+      match /inspections/{inspectionId} {
+        allow get: if isValidId(userId) && isValidId(inspectionId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(inspectionId)
+          && isVerifiedOwner(userId)
+          && isValidInspection(incoming(), userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(inspectionId) && isVerifiedOwner(userId);
+      }
+
+      // Batches subcollection
+      match /batches/{batchId} {
+        allow get: if isValidId(userId) && isValidId(batchId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(batchId)
+          && isVerifiedOwner(userId)
+          && isValidBatch(incoming(), userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(batchId)
+          && isVerifiedOwner(userId)
+          && isValidBatch(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'checkedActions',
+            'name',
+            'targetCount',
+            'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(batchId) && isVerifiedOwner(userId);
+      }
+
+      // Custom Local Drop-Offs subcollection
+      match /customNgos/{ngoId} {
+        allow get: if isValidId(userId) && isValidId(ngoId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(ngoId)
+          && isVerifiedOwner(userId)
+          && isValidCustomNgo(incoming(), userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(ngoId) && isVerifiedOwner(userId);
+      }
+    }
+  }
+}

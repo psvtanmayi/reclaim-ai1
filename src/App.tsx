@@ -1,35 +1,55 @@
 import { useCallback, useEffect, useState } from "react";
+import { onAuthStateChanged, type User } from "firebase/auth";
 import {
   BarChart3,
+  Cloud,
   HelpCircle,
   Layers,
+  Loader2,
+  LogIn,
+  LogOut,
   MapPin,
   Moon,
-  Presentation,
   ScanLine,
   Sun,
 } from "lucide-react";
 import { BatchesView } from "./components/BatchesView";
 import { ImpactView } from "./components/ImpactView";
 import { InspectView } from "./components/InspectView";
+import { LoginScreen } from "./components/LoginScreen";
 import {
+  AddDropoffModal,
   ArticleReaderModal,
   CityModal,
   ManualMaterialModal,
+  matchPresetCity,
   ModalShell,
   NewBatchModal,
-  PitchDeckModal,
   TourModal,
 } from "./components/Modals";
 import { ResourcesView } from "./components/ResourcesView";
 import { CITIES, CONTAMINATION_TAGS, MATERIALS } from "./data/reclaimData";
+import {
+  auth,
+  deleteInspectionFromCloud,
+  ensureAndLoadUserCloudData,
+  saveBatchToCloud,
+  saveCustomNgoToCloud,
+  saveInspectionToCloud,
+  signInWithGoogle,
+  signOutUser,
+  updateBatchActionsInCloud,
+  updateUserProfilePrefs,
+} from "./firebase";
 import type {
   AppState,
+  BagAuditItem,
   BatchItem,
   CityId,
   CurrentInspection,
   GuidanceItem,
   InspectionRecord,
+  LiveCityLookup,
   MaterialId,
   NewsArticle,
   NgoItem,
@@ -59,12 +79,18 @@ export default function App() {
   );
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [guestMode, setGuestMode] = useState(false);
+  const [cloudLoading, setCloudLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
   // Modal states
   const [showCityModal, setShowCityModal] = useState(false);
   const [showManualModal, setShowManualModal] = useState(false);
   const [showNewBatchModal, setShowNewBatchModal] = useState(false);
   const [showTourModal, setShowTourModal] = useState(false);
-  const [showPitchModal, setShowPitchModal] = useState(false);
+  const [showAddDropoffModal, setShowAddDropoffModal] = useState(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [activeArticle, setActiveArticle] = useState<NewsArticle | null>(null);
   const [activeNgo, setActiveNgo] = useState<NgoItem | null>(null);
@@ -75,10 +101,44 @@ export default function App() {
     document.documentElement.classList.toggle("dark", state.darkMode);
   }, [state.darkMode]);
 
-  // Persist state to localStorage
+  // Persist local cache
   useEffect(() => {
     saveState(state);
   }, [state]);
+
+  // Observe Google Auth state and hydrate cloud data from Firestore
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (nextUser) => {
+      setUser(nextUser);
+      setAuthReady(true);
+      if (nextUser) {
+        setGuestMode(false);
+        setAuthError(null);
+        setCloudLoading(true);
+        try {
+          const snapshot = await ensureAndLoadUserCloudData(nextUser, loadState());
+          setState((prev) => ({
+            ...prev,
+            city: snapshot.city,
+            darkMode: snapshot.darkMode,
+            completedGuidanceCount: snapshot.completedGuidanceCount,
+            savedNgos: snapshot.savedNgos,
+            bookmarkedNews: snapshot.bookmarkedNews,
+            batches: snapshot.batches,
+            history: snapshot.history,
+            customNgos: snapshot.customNgos,
+            selectedBatchId: snapshot.batches[0]?.id || "",
+            activeBatchId: null,
+          }));
+        } catch (err) {
+          console.error("Failed to load cloud data:", err);
+        } finally {
+          setCloudLoading(false);
+        }
+      }
+    });
+    return unsub;
+  }, []);
 
   const notify = useCallback(
     (msg: string, type: ToastItem["type"] = "success") => {
@@ -91,7 +151,7 @@ export default function App() {
     []
   );
 
-  const city = CITIES[state.city] || CITIES["city-a"];
+  const city = CITIES[state.city] || CITIES.bengaluru;
   const activeBatch = state.batches.find((b) => b.id === state.activeBatchId) || null;
   const activeBatchContamRate =
     activeBatch && activeBatch.items.length > 0
@@ -107,10 +167,86 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const handleGoogleSignIn = async () => {
+    setAuthError(null);
+    try {
+      await signInWithGoogle();
+      notify("Signed in with Google — cloud sync active");
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : "Google Sign-In was canceled or blocked.";
+      setAuthError(
+        msg.includes("popup-closed-by-user")
+          ? "Sign-in window closed before completing login."
+          : msg
+      );
+    }
+  };
+
+  const handleSignOut = async () => {
+    try {
+      await signOutUser();
+      setGuestMode(false);
+      setState(createInitialState());
+      notify("Signed out", "info");
+    } catch {
+      notify("Could not sign out right now", "error");
+    }
+  };
+
   const handleSelectCity = (cityId: CityId) => {
-    setState((prev) => ({ ...prev, city: cityId }));
+    setState((prev) => ({ ...prev, city: cityId, liveCityLookup: null }));
     setShowCityModal(false);
-    notify(`Switched rules to ${CITIES[cityId].name}`);
+    if (user) {
+      void updateUserProfilePrefs(user.uid, { city: cityId }).catch(() =>
+        notify("Could not sync city preference", "warning")
+      );
+    }
+    notify(`Switched rules & drop-offs to ${CITIES[cityId].name}`);
+  };
+
+  const handleLiveCitySearch = async (query: string): Promise<boolean> => {
+    const preset = matchPresetCity(query);
+    if (preset) {
+      setState((prev) => ({
+        ...prev,
+        city: preset,
+        liveCityLookup: null,
+        activeView: "resources",
+        activeResTab: "ngos",
+      }));
+      if (user) {
+        void updateUserProfilePrefs(user.uid, { city: preset }).catch(() =>
+          notify("Could not sync city preference", "warning")
+        );
+      }
+      notify(`Switched to verified centers & rules for ${CITIES[preset].name}`);
+      return true;
+    }
+
+    try {
+      const resp = await fetch("/api/local-resources", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        notify(data?.error || "Could not look up that city right now", "error");
+        return false;
+      }
+      setState((prev) => ({
+        ...prev,
+        liveCityLookup: data as LiveCityLookup,
+        activeView: "resources",
+        activeResTab: "ngos",
+      }));
+      notify(`Found live map results for ${data.cityLabel || query}`);
+      return true;
+    } catch {
+      notify("Network error searching local centers", "error");
+      return false;
+    }
   };
 
   const handleRunSample = (sample: SampleItem) => {
@@ -167,11 +303,17 @@ export default function App() {
       });
 
       if (newlyCompleted) {
+        const nextCount = state.completedGuidanceCount + 1;
         setState((prev) => ({
           ...prev,
           completedGuidanceCount: prev.completedGuidanceCount + 1,
         }));
-        notify(`Completed "${item.title}" (+5 pts)`);
+        if (user) {
+          void updateUserProfilePrefs(user.uid, {
+            completedGuidanceCount: nextCount,
+          }).catch(() => {});
+        }
+        notify(`Completed "${item.title}"`);
       }
 
       if (item.opensResources) {
@@ -183,7 +325,7 @@ export default function App() {
         }));
       }
     },
-    [notify]
+    [notify, state.completedGuidanceCount, user]
   );
 
   const handleSaveInspection = (addToBatch: boolean) => {
@@ -219,10 +361,80 @@ export default function App() {
       notify(
         `Logged ${MATERIALS[record.material].label} to "${targetBatch?.name || "Batch"}"`
       );
+      if (user) {
+        void saveInspectionToCloud(user.uid, record, targetId).catch(() =>
+          notify("Saved locally; cloud sync failed", "warning")
+        );
+      }
     } else {
       setState((prev) => ({ ...prev, history: [record, ...prev.history] }));
       notify(`Saved ${MATERIALS[record.material].label} (${cleanliness}% clean)`);
+      if (user) {
+        void saveInspectionToCloud(user.uid, record, null).catch(() =>
+          notify("Saved locally; cloud sync failed", "warning")
+        );
+      }
     }
+  };
+
+  const handleLogBagToBatch = (bagItems: BagAuditItem[]) => {
+    const targetId = state.activeBatchId || state.selectedBatchId || state.batches[0]?.id;
+    if (!targetId) {
+      setShowNewBatchModal(true);
+      notify("Create a batch first to log this bag", "warning");
+      return;
+    }
+    const now = Date.now();
+    const newRecords: InspectionRecord[] = bagItems.map((it, idx) => {
+      const effectiveTags = it.fixed ? [] : it.tags;
+      return {
+        id: `bagrec-${now}-${idx}`,
+        material: it.material,
+        cleanliness: calcCleanliness(effectiveTags),
+        tags: [...effectiveTags],
+        confidence: it.confidence,
+        city: state.city,
+        committed: it.fixed,
+        timestamp: now - idx * 1000,
+      };
+    });
+    setState((prev) => ({
+      ...prev,
+      history: [...newRecords, ...prev.history],
+      activeBatchId: targetId,
+      selectedBatchId: targetId,
+      activeView: "batches",
+      batches: prev.batches.map((b) =>
+        b.id === targetId ? { ...b, items: [...newRecords, ...b.items] } : b
+      ),
+    }));
+    if (user) {
+      void Promise.all(
+        newRecords.map((rec) => saveInspectionToCloud(user.uid, rec, targetId))
+      ).catch(() => notify("Logged locally; cloud sync failed", "warning"));
+    }
+    notify(`Logged all ${newRecords.length} bag items to batch`);
+  };
+
+  const handleAddDropoff = (ngo: NgoItem) => {
+    const withCity: NgoItem = { ...ngo, cityName: city.name };
+    const nextSaved = [ngo.id, ...state.savedNgos];
+    setState((prev) => ({
+      ...prev,
+      customNgos: {
+        ...prev.customNgos,
+        [prev.city]: [withCity, ...(prev.customNgos[prev.city] || [])],
+      },
+      savedNgos: nextSaved,
+    }));
+    if (user) {
+      void saveCustomNgoToCloud(user.uid, state.city, withCity).catch(() =>
+        notify("Added locally; cloud sync failed", "warning")
+      );
+      void updateUserProfilePrefs(user.uid, { savedNgos: nextSaved }).catch(() => {});
+    }
+    setShowAddDropoffModal(false);
+    notify(`Added "${ngo.name}" to ${city.short}`);
   };
 
   const handleCreateBatch = (batch: BatchItem) => {
@@ -233,6 +445,11 @@ export default function App() {
       activeBatchId: batch.id,
       activeView: "inspect",
     }));
+    if (user) {
+      void saveBatchToCloud(user.uid, batch).catch(() =>
+        notify("Created locally; cloud sync failed", "warning")
+      );
+    }
     setShowNewBatchModal(false);
     notify(
       batch.projectCode
@@ -267,6 +484,27 @@ export default function App() {
     { id: "impact", label: "Impact", icon: BarChart3 },
     { id: "resources", label: "Resources", icon: MapPin },
   ];
+
+  if (!authReady) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F4F6F4] dark:bg-[#0D130E] text-[#141A15] dark:text-[#EDF2EE]">
+        <div className="flex items-center gap-2 text-sm font-medium text-[#5C665E] dark:text-[#96A698]">
+          <Loader2 className="w-4 h-4 animate-spin text-[#2D5A27]" />
+          Loading RECLAIM AI...
+        </div>
+      </div>
+    );
+  }
+
+  if (!user && !guestMode) {
+    return (
+      <LoginScreen
+        onGoogleSignIn={handleGoogleSignIn}
+        onContinueAsGuest={() => setGuestMode(true)}
+        authError={authError}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F4F6F4] dark:bg-[#0D130E] text-[#141A15] dark:text-[#EDF2EE] transition-colors">
@@ -313,7 +551,7 @@ export default function App() {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
           >
             <MapPin className="w-3.5 h-3.5 text-[#86EFAC]" />
-            <span>{city.name}</span>
+            <span>{state.liveCityLookup ? state.liveCityLookup.cityLabel : city.name}</span>
           </button>
         </div>
       </header>
@@ -364,15 +602,42 @@ export default function App() {
             )}
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setShowPitchModal(true)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#DCE3DD] dark:border-[#263529] hover:bg-[#F3F8F3] dark:hover:bg-[#1D2B1F] text-[#141A15] dark:text-[#EDF2EE] font-medium whitespace-nowrap"
-            >
-              <Presentation className="w-3.5 h-3.5 text-[#2D5A27] dark:text-[#86EFAC]" />
-              Pitch script
-            </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {user ? (
+              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg border border-[#DCE3DD] dark:border-[#263529] bg-white dark:bg-[#161F17]">
+                {user.photoURL ? (
+                  <img
+                    src={user.photoURL}
+                    alt={user.displayName || "Account"}
+                    className="w-4 h-4 rounded-full object-cover"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <Cloud className="w-3.5 h-3.5 text-[#16A34A]" />
+                )}
+                <span className="font-medium text-[#141A15] dark:text-[#EDF2EE] max-w-[120px] truncate">
+                  {cloudLoading ? "Syncing..." : user.displayName?.split(" ")[0] || "Synced"}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="text-[#5C665E] hover:text-[#141A15] dark:hover:text-white inline-flex items-center gap-0.5 pl-1 border-l border-[#E5EAE6] dark:border-[#263529]"
+                  aria-label="Sign out"
+                >
+                  <LogOut className="w-3 h-3" />
+                  Sign out
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setGuestMode(false)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#E8F3E8] dark:bg-[#1E3321] text-[#1F421B] dark:text-[#C8E6C9] font-semibold whitespace-nowrap hover:bg-[#D4E8D4]"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                Sign in to sync
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setShowTourModal(true)}
@@ -383,7 +648,13 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => setState((prev) => ({ ...prev, darkMode: !prev.darkMode }))}
+              onClick={() => {
+                const nextDark = !state.darkMode;
+                setState((prev) => ({ ...prev, darkMode: nextDark }));
+                if (user) {
+                  void updateUserProfilePrefs(user.uid, { darkMode: nextDark }).catch(() => {});
+                }
+              }}
               className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#DCE3DD] dark:border-[#263529] hover:bg-[#F3F8F3] dark:hover:bg-[#1D2B1F] text-[#141A15] dark:text-[#EDF2EE] font-medium whitespace-nowrap"
               aria-label="Toggle dark mode"
             >
@@ -416,6 +687,7 @@ export default function App() {
               }));
             }}
             onSaveInspection={handleSaveInspection}
+            onLogBagToBatch={handleLogBagToBatch}
             onCompleteGuidance={handleCompleteGuidance}
             onSwapScenarios={() =>
               setState((prev) => ({ ...prev, scenariosSwapped: !prev.scenariosSwapped }))
@@ -436,27 +708,33 @@ export default function App() {
               setState((prev) => ({ ...prev, activeBatchId: id, activeView: "inspect" }));
             }}
             onToggleAction={(batchId, idx) => {
-              setState((prev) => ({
-                ...prev,
-                batches: prev.batches.map((b) => {
-                  if (b.id !== batchId) return b;
-                  const exists = b.checkedActions.includes(idx);
-                  return {
-                    ...b,
-                    checkedActions: exists
-                      ? b.checkedActions.filter((x) => x !== idx)
-                      : [...b.checkedActions, idx],
-                  };
-                }),
-              }));
-            }}
-            onMarkAllActions={(batchId) => {
+              const target = state.batches.find((b) => b.id === batchId);
+              if (!target) return;
+              const exists = target.checkedActions.includes(idx);
+              const nextActions = exists
+                ? target.checkedActions.filter((x) => x !== idx)
+                : [...target.checkedActions, idx];
               setState((prev) => ({
                 ...prev,
                 batches: prev.batches.map((b) =>
-                  b.id === batchId ? { ...b, checkedActions: [0, 1, 2] } : b
+                  b.id === batchId ? { ...b, checkedActions: nextActions } : b
                 ),
               }));
+              if (user) {
+                void updateBatchActionsInCloud(user.uid, batchId, nextActions).catch(() => {});
+              }
+            }}
+            onMarkAllActions={(batchId) => {
+              const nextActions = [0, 1, 2];
+              setState((prev) => ({
+                ...prev,
+                batches: prev.batches.map((b) =>
+                  b.id === batchId ? { ...b, checkedActions: nextActions } : b
+                ),
+              }));
+              if (user) {
+                void updateBatchActionsInCloud(user.uid, batchId, nextActions).catch(() => {});
+              }
               notify("All checklist actions marked done");
             }}
             onOpenRecommendedNgo={(category) => {
@@ -485,6 +763,9 @@ export default function App() {
                 ...prev,
                 history: prev.history.filter((h) => h.id !== id),
               }));
+              if (user) {
+                void deleteInspectionFromCloud(user.uid, id).catch(() => {});
+              }
               notify("Inspection deleted", "info");
             }}
             onClearHistory={() => setShowClearConfirm(true)}
@@ -507,28 +788,36 @@ export default function App() {
             activeTab={state.activeResTab}
             ngoFilter={state.ngoFilter}
             savedNgos={state.savedNgos}
+            customNgos={state.customNgos[state.city] || []}
             bookmarkedNews={state.bookmarkedNews}
+            liveCityLookup={state.liveCityLookup}
             onChangeTab={(tab) => setState((prev) => ({ ...prev, activeResTab: tab }))}
+            onLiveSearch={handleLiveCitySearch}
+            onClearLiveSearch={() => setState((prev) => ({ ...prev, liveCityLookup: null }))}
             onChangeNgoFilter={(f) => setState((prev) => ({ ...prev, ngoFilter: f }))}
             onToggleSaveNgo={(id) => {
-              setState((prev) => {
-                const exists = prev.savedNgos.includes(id);
-                notify(exists ? "Removed from saved" : "Saved drop-off", exists ? "info" : "success");
-                return {
-                  ...prev,
-                  savedNgos: exists
-                    ? prev.savedNgos.filter((x) => x !== id)
-                    : [...prev.savedNgos, id],
-                };
-              });
+              const exists = state.savedNgos.includes(id);
+              const nextSaved = exists
+                ? state.savedNgos.filter((x) => x !== id)
+                : [...state.savedNgos, id];
+              notify(exists ? "Removed from saved" : "Saved drop-off", exists ? "info" : "success");
+              setState((prev) => ({ ...prev, savedNgos: nextSaved }));
+              if (user) {
+                void updateUserProfilePrefs(user.uid, { savedNgos: nextSaved }).catch(() => {});
+              }
             }}
+            onOpenAddDropoff={() => setShowAddDropoffModal(true)}
             onToggleBookmarkNews={(id) => {
-              setState((prev) => ({
-                ...prev,
-                bookmarkedNews: prev.bookmarkedNews.includes(id)
-                  ? prev.bookmarkedNews.filter((x) => x !== id)
-                  : [...prev.bookmarkedNews, id],
-              }));
+              const exists = state.bookmarkedNews.includes(id);
+              const nextBookmarks = exists
+                ? state.bookmarkedNews.filter((x) => x !== id)
+                : [...state.bookmarkedNews, id];
+              setState((prev) => ({ ...prev, bookmarkedNews: nextBookmarks }));
+              if (user) {
+                void updateUserProfilePrefs(user.uid, {
+                  bookmarkedNews: nextBookmarks,
+                }).catch(() => {});
+              }
             }}
             onOpenNgoDetail={setActiveNgo}
             onOpenArticle={setActiveArticle}
@@ -567,7 +856,9 @@ export default function App() {
       {showCityModal && (
         <CityModal
           currentCity={state.city}
+          activeLiveCityLabel={state.liveCityLookup?.cityLabel || null}
           onSelectCity={handleSelectCity}
+          onLiveSearch={handleLiveCitySearch}
           onClose={() => setShowCityModal(false)}
           onNotify={notify}
         />
@@ -589,7 +880,12 @@ export default function App() {
 
       {showTourModal && <TourModal onClose={() => setShowTourModal(false)} />}
 
-      {showPitchModal && <PitchDeckModal onClose={() => setShowPitchModal(false)} />}
+      {showAddDropoffModal && (
+        <AddDropoffModal
+          onAdd={handleAddDropoff}
+          onClose={() => setShowAddDropoffModal(false)}
+        />
+      )}
 
       {activeArticle && (
         <ArticleReaderModal
@@ -602,10 +898,13 @@ export default function App() {
         <ModalShell title={activeNgo.name} onClose={() => setActiveNgo(null)}>
           <div className="space-y-2.5 text-sm">
             <p>
-              <strong>Address:</strong> {activeNgo.address} ({activeNgo.dist} away)
+              <strong>City / Area:</strong> {activeNgo.dist} · {activeNgo.cityName || city.name}
             </p>
             <p>
-              <strong>Phone:</strong> {activeNgo.phone}
+              <strong>Address:</strong> {activeNgo.address}
+            </p>
+            <p>
+              <strong>Contact:</strong> {activeNgo.phone}
             </p>
             <p>
               <strong>Hours:</strong> {activeNgo.hours}
@@ -613,9 +912,19 @@ export default function App() {
             <p>
               <strong>Accepted items:</strong> {activeNgo.accepts}
             </p>
-            <p>
-              <strong>Rating:</strong> {activeNgo.rating} ({activeNgo.reviews} reviews)
-            </p>
+            {activeNgo.website && (
+              <p>
+                <strong>Official website:</strong>{" "}
+                <a
+                  href={activeNgo.website}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#2D5A27] dark:text-[#86EFAC] underline"
+                >
+                  {activeNgo.website}
+                </a>
+              </p>
+            )}
           </div>
         </ModalShell>
       )}
@@ -663,7 +972,7 @@ export default function App() {
                 </p>
                 <p>
                   <strong>City rules:</strong>{" "}
-                  {(CITIES[activeRecord.city || state.city] || CITIES["city-a"]).name}
+                  {(CITIES[activeRecord.city || state.city] || CITIES.bengaluru).name}
                 </p>
                 <p className="text-xs text-[#5C665E] dark:text-[#96A698] pt-2 border-t border-[#E5EAE6] dark:border-[#263529]">
                   {rd.message}

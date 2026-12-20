@@ -10,13 +10,20 @@ import {
 import {
   Copy,
   Download,
+  ExternalLink,
   PlusCircle,
   Printer,
   ScanLine,
   SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
-import { CITIES, CONTAMINATION_TAGS, MATERIALS } from "../data/reclaimData";
+import {
+  CITIES,
+  CONTAMINATION_TAGS,
+  DATA_SOURCES,
+  EPA_FACTORS,
+  MATERIALS,
+} from "../data/reclaimData";
 import type { BatchItem, CityId, ContaminationTagId } from "../types";
 import { copyToClipboard, downloadCSV } from "../utils/reclaimEngine";
 
@@ -54,7 +61,7 @@ export function BatchesView({
   onNotify,
 }: BatchesViewProps) {
   const [simTarget, setSimTarget] = useState(15);
-  const city = CITIES[cityId] || CITIES["city-a"];
+  const city = CITIES[cityId] || CITIES.bengaluru;
   const batch = batches.find((b) => b.id === selectedBatchId) || batches[0];
 
   if (!batch) {
@@ -118,10 +125,30 @@ export function BatchesView({
         }))
       : [{ name: "Clean items", value: Math.max(1, total), color: "#16A34A" }];
 
-  const improvementPts = Math.max(0, contamRate - simTarget);
-  const extraItemsClean = (improvementPts / 100) * Math.max(total, batch.targetCount);
-  const extraKg = extraItemsClean * 0.65;
-  const extraCo2 = extraItemsClean * 0.22;
+  // Live What-If simulation driven strictly by THIS batch's actual flagged items & material factors
+  const targetMaxFlagged = Math.floor((simTarget / 100) * total);
+  const itemsToFix = Math.max(0, contamItems.length - targetMaxFlagged);
+  const rankedFixCandidates = [...contamItems]
+    .map((item) => {
+      const m = MATERIALS[item.material] || MATERIALS.PET;
+      const isBlocked = !(item.tags.length === 0 || item.cleanliness >= 70);
+      return {
+        item,
+        isBlocked,
+        kgGain: isBlocked ? m.recoveredKg : 0,
+        co2Swing: isBlocked ? m.cleanCo2Avoided + m.dirtyCo2Emitted : 0,
+      };
+    })
+    .sort((a, b) => b.co2Swing - a.co2Swing || b.kgGain - a.kgGain);
+
+  const rescued = rankedFixCandidates.slice(0, itemsToFix);
+  const extraKg = rescued.reduce((sum, r) => sum + r.kgGain, 0);
+  const extraCo2 = rescued.reduce((sum, r) => sum + r.co2Swing, 0);
+  const blockedRescuedCount = rescued.filter((r) => r.isBlocked).length;
+  const projectedRate =
+    total > 0 ? Math.round(((contamItems.length - itemsToFix) / total) * 100) : 0;
+  const reductionPct =
+    contamRate > 0 ? Math.round(((contamRate - projectedRate) / contamRate) * 100) : 0;
 
   const handleCopySummary = async () => {
     const txt = [
@@ -266,7 +293,7 @@ export function BatchesView({
             {totalKg.toFixed(1)} kg
           </div>
           <div className="text-[11px] text-[#5C665E] dark:text-[#96A698] mt-1 tabular-nums">
-            {Math.max(0, Math.round(totalKg * 16))} hrs LED equivalent
+            {Math.max(0, Math.round(netCo2 * EPA_FACTORS.ledHoursPerKgCo2))} hrs 10W LED (EPA grid)
           </div>
         </div>
       </div>
@@ -400,30 +427,74 @@ export function BatchesView({
               </span>
             </div>
             <p className="text-xs text-[#D9F2DA]">
-              Drag to simulate lowering this batch&apos;s contamination rate with corrective prep:
+              Drag to simulate fixing the highest-impact flagged items inside this batch:
             </p>
             <input
               type="range"
-              min={5}
+              min={0}
               max={60}
               value={simTarget}
               onChange={(e) => setSimTarget(Number(e.target.value))}
               className="w-full accent-[#86EFAC] cursor-pointer"
               aria-label="Target contamination rate slider"
             />
-            <div className="grid grid-cols-2 gap-3 pt-1 border-t border-white/15">
+            <div className="grid grid-cols-3 gap-3 pt-2 border-t border-white/15">
               <div>
-                <div className="text-[11px] text-[#C8E6C9]">Extra material recovered</div>
+                <div className="text-[11px] text-[#C8E6C9]">Reduction vs current</div>
+                <div className="text-lg font-display font-bold font-mono tabular-nums">
+                  {reductionPct}%
+                </div>
+                <div className="text-[10px] text-[#C8E6C9]/80 tabular-nums">
+                  {itemsToFix} item{itemsToFix === 1 ? "" : "s"} fixed
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-[#C8E6C9]">Extra recovered</div>
                 <div className="text-lg font-display font-bold font-mono tabular-nums">
                   +{extraKg.toFixed(1)} kg
                 </div>
+                <div className="text-[10px] text-[#C8E6C9]/80 tabular-nums">
+                  {blockedRescuedCount} unblocked (&lt;70%)
+                </div>
               </div>
               <div>
-                <div className="text-[11px] text-[#C8E6C9]">Additional CO₂e avoided</div>
+                <div className="text-[11px] text-[#C8E6C9]">CO₂e swing avoided</div>
                 <div className="text-lg font-display font-bold font-mono tabular-nums">
                   +{extraCo2.toFixed(2)} kg
                 </div>
+                <div className="text-[10px] text-[#C8E6C9]/80 tabular-nums">
+                  New rate: {projectedRate}%
+                </div>
               </div>
+            </div>
+            <p className="text-[11px] text-[#D9F2DA]/90 leading-relaxed">
+              {total === 0
+                ? "Log items into this batch to run a live simulation on your actual data."
+                : itemsToFix === 0
+                ? `This batch (${contamRate}%) already meets your ${simTarget}% target. Slide lower to simulate rescuing more items.`
+                : `Computed directly from the ${itemsToFix} highest-CO₂e flagged item${
+                    itemsToFix === 1 ? "" : "s"
+                  } in this batch (landfill penalty flipped to clean recovery).`}{" "}
+              {simTarget <= 15
+                ? "Clears the 15–25% municipal rejection band (avg 17% US inbound)."
+                : simTarget <= 25
+                ? "Inside the 15–25% municipal rejection risk band — aim below 15%."
+                : "Above 25% — high risk of whole-load rejection."}
+            </p>
+            <div className="pt-2.5 border-t border-white/15 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[10px] text-[#C8E6C9]">
+              <span className="font-semibold uppercase tracking-wide text-white/80">Sources:</span>
+              {DATA_SOURCES.map((src) => (
+                <a
+                  key={src.url}
+                  href={src.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 underline decoration-white/40 hover:text-white"
+                >
+                  <ExternalLink className="w-2.5 h-2.5 shrink-0" />
+                  <span>{src.label}</span>
+                </a>
+              ))}
             </div>
           </div>
 
